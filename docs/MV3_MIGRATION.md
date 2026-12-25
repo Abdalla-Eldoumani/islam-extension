@@ -15,7 +15,7 @@ In its [March 2024 update](https://blog.mozilla.org/addons/2024/03/13/manifest-v
 
 ## What would change
 
-- `firefox/manifest.json`: `manifest_version: 3`; `background.scripts` for the event page; host entries moved from `permissions` to `host_permissions`; `browser_action` renamed to `action`; the CSP moved under `content_security_policy.extension_pages`.
+- `firefox/manifest.json`: `manifest_version: 3`; `background.scripts` for the event page; `browser_action` renamed to `action`; the CSP moved under `content_security_policy.extension_pages`.
 - `firefox/background/background.js`: no module-level state that must outlive an unload. Reminders and stored playback state already live in storage and alarms (`shared/reminders.js`, `shared/playback.js`), so they carry over; the open question is only the audio element.
 - The popup, the reminder window, the reciter catalogue and the hadith module stay as they are.
 
