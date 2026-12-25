@@ -123,6 +123,8 @@ async function showReminder() {
     const win = await browser.windows.create({
       url: browser.runtime.getURL(`shared/popup/reminder.html?dhikr=${index}`),
       type: 'popup',
+      // Taking the focus would send whatever is being typed to the reminder.
+      focused: false,
       width: 440,
       height: 520
     });
