@@ -146,11 +146,12 @@ function renderSurahHero() {
   $('surah-hero').hidden = !sura;
   if (!sura) return;
   const lang = getCurrentLang();
-  const name = $('surah-hero-name');
+  const caption = $('surah-hero-caption');
   $('surah-hero-arabic').textContent = sura.name_arabic;
-  name.hidden = lang === 'ar';
-  name.lang = lang;
-  name.textContent = `${sura.id} · ${sura.name_simple}`;
+  caption.hidden = lang === 'ar';
+  caption.lang = lang;
+  $('surah-hero-number').textContent = sura.id;
+  $('surah-hero-name').textContent = sura.name_simple;
 }
 
 function showSelection() {
