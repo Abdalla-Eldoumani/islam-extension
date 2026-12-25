@@ -1,0 +1,57 @@
+# Changelog
+
+## Unreleased
+
+- Chrome no longer asks for access to any website when you install the extension. The one list that needed it, which Al-Quran Cloud editions exist as whole surahs, now ships with the extension in `shared/editions.json`. The Firefox build dropped its host permissions too.
+- Reminders come every 15 minutes unless you choose otherwise. The old default was every minute, and since a reminder stays for a minute there was always one on the screen. An interval you already saved is kept.
+- On Chrome, the small reminder window no longer takes the keyboard while you type.
+- Hadith are saved one by one, so closing the popup early keeps the ones already fetched.
+- The surah number above the player is readable. 112 looked like II2.
+- Offline, the two pickers say "No connection". The old message was cut off.
+
+## 2.2.1
+
+- Hadith. The narrator line ("Narrated Abu Huraira:") now sits on its own line above the text. The dataset runs the two together; the stored text is unchanged and only the display splits it.
+- Dhikr. Wording checked against the sunnah.com page each entry names. The paired tasbih now follows Bukhari 6406 and quotes its reward sentence, in English and Arabic. The salawat quotes its reward from Muslim 408, and the Sayyid al-Istighfar (Bukhari 6306) is the full supplication in the hadith's Arabic with sunnah.com's English, credited in its source line. The reward line under Allahu Akbar is removed: its hadith (Tirmidhi 3519) is graded hasan on sunnah.com and da'if by al-Albani, and the line was a paraphrase. Subhan Allah and al-Hamdu Lillah now quotes Muslim 223.
+- Firefox. The minimum version is 140 (142 on Android), the first release that reads the data-collection declaration in the manifest.
+- Design. A slate and sage palette in the light and dark schemes, 16 px body text, the selected surah's name set large above the player, and a solid play control. Long adhkar step down in size so the whole text fits. The icon is the same ring at every size, in the new colours; the 16 px icon used to be a crescent. In Arabic, the elapsed time now sits at the start of the progress bar, on the right.
+
+## 2.2.0
+
+- Audio. Al-Quran Cloud reciters now play whole surahs from the Islamic Network CDN; editions the CDN does not hold as whole surahs are no longer listed. Quran.com reciters come from its chapter-reciter list, so the reciter you pick is the one you hear. The first-ayah fallback is gone. MP3Quran reciters with partial recordings show how many surahs they have, and autoplay skips the missing ones. The 128 kbps label, which no provider supplied, is removed.
+- Hadith. Hadith now come only from Sahih al-Bukhari and Sahih Muslim, with the collection and number linked to sunnah.com, in English, French and Arabic. The three unsourced French fallback hadith are removed; when nothing loads, the shahada is shown and labelled as such.
+- Dhikr. Every dhikr names its source with a link. Reward lines are kept only where the hadith is graded sahih or hasan, and several now quote the source instead of paraphrasing it. Qur'anic adhkar use the exact verse text and Saheeh International. Five adhkar without a confirmed source in the wording shown were removed, and 71:28 and 17:24 are now two separate entries.
+- Reminders. The interval and style are kept in storage, every interval runs on browser alarms, and a reminder closes after a minute. The test notification at startup is gone. Notifications and the reminder window follow the interface language.
+- Firefox. Autoplay continues with the popup closed. In both builds a paused surah can be resumed after the browser restarts.
+- Design. One ruled page replaces the stacked cards. Arabic mirrors the layout without special cases, Latin text uses Plus Jakarta Sans, and Arabic is never set in italics. Controls have labels and 44 px targets, focus rings meet contrast, and status messages are announced to screen readers.
+- Removed: the two clear buttons under the sleep timer (the clear buttons inside the pickers remain) and the Continue button (Resume shows the saved time instead).
+- Both builds share one popup, the font licences ship with the fonts, and CI runs the sync check, the tests and both lints on Node 22.
+
+## 2.1.2
+
+- The main button follows what you picked. Change the surah or the reciter while something plays and it says Play. Go back to the first choice and it says Pause again.
+- When something plays that isn't what the pickers show, a line above the controls names it and offers to stop it.
+- Two clear buttons under the sleep timer, one for the surah and one for the reciter.
+- Status messages and the stop button are translated into French and Arabic.
+- The player refuses any audio address that is not on the list of allowed hosts. The popup already did.
+- If starting a surah fails, the player goes back to what it had before.
+
+## 2.1.1
+
+- Play, Pause and Resume show up every time the popup opens, for as long as the player holds a surah.
+- Typing in the surah and reciter lists ignores case, accents and Arabic diacritics.
+- A clear button inside the surah picker.
+- The closing bracket no longer jumps to the wrong side in lines that mix Arabic and Latin text.
+- When a surah ends and autoplay is off, the time and the progress bar stay.
+
+## 2.1.0
+
+- Pause, close the popup and open it later: the button says Resume and shows the saved time. Firefox also keeps the position when the browser restarts.
+- Al-Quran Cloud joins the reciter lists.
+- The surah list can be searched by name, by number or in Arabic.
+- A sleep timer of 15, 30, 45 or 60 minutes.
+
+## 2.0.0
+
+- Both browsers share the same code in `shared/`, with fonts that ship with the extension.
+- Hadith come from one pinned commit of the dataset.
