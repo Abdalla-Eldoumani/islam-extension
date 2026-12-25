@@ -116,14 +116,13 @@ async function readCache(key) {
 }
 
 async function refillCache(key, lang, needed) {
-  const fresh = [];
   for (let i = 0; i < needed; i++) {
     const hadith = await fetchRandomHadith(lang);
     if (!hadith) break;
-    fresh.push(hadith);
+    // Saved one by one, because closing the popup stops this loop.
+    const current = await readCache(key);
+    await browser.storage.local.set({ [key]: [...current, hadith].slice(0, TARGET_CACHE_SIZE) });
   }
-  const current = await readCache(key);
-  await browser.storage.local.set({ [key]: current.concat(fresh).slice(0, TARGET_CACHE_SIZE) });
 }
 
 // Serves the next cached hadith (or a live one when the cache is empty) and
