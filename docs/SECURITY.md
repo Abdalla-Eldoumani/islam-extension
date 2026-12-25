@@ -69,7 +69,7 @@ The fonts (Amiri, Cormorant Garamond and Plus Jakarta Sans, about 315 KB of WOFF
 
 ## Development dependencies
 
-The only dependency is `web-ext`, used for linting and packaging; nothing from `node_modules` ships in the extension. `package-lock.json` pins the tree, and `overrides` lifts `shell-quote` to a fixed release. `npm audit` still reports `node-forge` (GHSA-86w9-cpqp-85rv) through `web-ext`'s Android debugging dependency: no fixed `node-forge` release exists yet, and the advisory concerns RSA signature verification, which the lint and build commands do not perform.
+The only dependency is `web-ext`, used for linting and packaging; nothing from `node_modules` ships in the extension. `package-lock.json` pins the tree, and `overrides` lifts `shell-quote` to a fixed release. `npm audit` still names `parse5`, `domutils`, `css-what` and `minimatch`. They come in under `web-ext`, which asks for a major version older than the ones with the fixes, and here they only read this extension's own files.
 
 ## Known limits
 
