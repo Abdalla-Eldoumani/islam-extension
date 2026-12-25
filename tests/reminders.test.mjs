@@ -26,7 +26,7 @@ globalThis.chrome = {
     async clear(id) { return state.notifications.delete(id); }
   },
   windows: {
-    async create() { const id = state.nextWindow++; state.windows.add(id); return { id }; },
+    async create(options) { const id = state.nextWindow++; state.windows.add(id); state.lastWindow = options; return { id }; },
     async remove(id) { if (!state.windows.delete(id)) throw new Error('No window'); }
   }
 };
@@ -57,6 +57,15 @@ test('enabling stores the settings and schedules an alarm at the interval', asyn
   assert.deepEqual(state.alarms.get('dhikr-reminder'), { delayInMinutes: 0.5, periodInMinutes: 0.5 });
 });
 
+test('with the default interval a reminder is gone long before the next one', async () => {
+  const defaults = await getReminderSettings();
+  await applyReminderSettings({ ...defaults, notificationsEnabled: true });
+  await handleReminderAlarm({ name: 'dhikr-reminder' });
+  const next = state.alarms.get('dhikr-reminder').periodInMinutes;
+  const gone = state.alarms.get('dhikr-dismiss').delayInMinutes;
+  assert.ok(next >= 10 * gone, `one every ${next} minutes, each up for ${gone}`);
+});
+
 test('changing only the mode keeps the running schedule', async () => {
   await applyReminderSettings({ notificationsEnabled: true, interval: 300, mode: 'notification' });
   state.alarms.set('dhikr-reminder', { marker: 'original' });
@@ -76,6 +85,7 @@ test('a reminder window opens on the alarm and closes on the dismiss alarm', asy
   await applyReminderSettings({ notificationsEnabled: true, interval: 60, mode: 'popup' });
   await handleReminderAlarm({ name: 'dhikr-reminder' });
   assert.equal(state.windows.size, 1);
+  assert.equal(state.lastWindow.focused, false, 'the window must not take the keyboard');
   assert.ok(state.alarms.has('dhikr-dismiss'));
   await handleReminderAlarm({ name: 'dhikr-dismiss' });
   assert.equal(state.windows.size, 0);
