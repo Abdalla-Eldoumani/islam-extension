@@ -8,7 +8,7 @@ Email the maintainer at the address on the Chrome Web Store listing, or open a G
 
 ## Threat model
 
-The extension runs in the popup, the reminder window, a background context (the Chrome service worker or the Firefox background page) and, on Chrome, an offscreen document that holds the audio element. It has no content scripts and no `<all_urls>` access. What it has to treat with care:
+The extension runs in the popup, the reminder window, a background context (the Chrome service worker or the Firefox background page) and, on Chrome, an offscreen document that holds the audio element. It has no content scripts and no host permissions. What it has to treat with care:
 
 - Responses from the third-party services it calls.
 - Values read back from its own storage, which earlier versions wrote in other shapes.
@@ -20,7 +20,8 @@ The extension runs in the popup, the reminder window, a background context (the 
 | --- | --- | --- |
 | `api.quran.com` | Surah names, the Quran.com reciter list, recitation file addresses. | Untrusted. Every file address must pass the media host allowlist before it reaches an audio element. |
 | `www.mp3quran.net` | The MP3Quran reciter list. | Untrusted. Only reciters whose server address is https are listed, and their files must pass the allowlist. |
-| `api.alquran.cloud`, `cdn.islamic.network` | Audio editions and the directory of whole-surah files. | Untrusted. Only editions found in the CDN directory with all 114 files are listed, and the built address must pass the allowlist. |
+| `api.alquran.cloud` | Audio editions, and the surah list if Quran.com does not answer. | Untrusted. Only editions named in the bundled `shared/editions.json` are listed, and the built address must pass the allowlist. |
+| `cdn.islamic.network` | The audio files of those editions. | Played, never read. `scripts/update-editions.mjs` reads its directory once and keeps the editions with all 114 files. |
 | `cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@df57907be35291c91ad6a6691180e22ca9920784` | Hadith in English, French and Arabic. | Pinned to one commit so the text cannot change under the extension. Every hadith is checked before it is shown or cached (below). To move the pin, change `HADITH_PIN` in `shared/hadith.js` and this table. |
 
 ## Checks on third-party data
@@ -56,7 +57,7 @@ default-src 'self';
 style-src 'self';
 font-src 'self';
 media-src https://download.quranicaudio.com https://cdn.islamic.network https://*.mp3quran.net;
-connect-src 'self' https://api.quran.com https://api.alquran.cloud https://cdn.islamic.network https://www.mp3quran.net https://cdn.jsdelivr.net;
+connect-src 'self' https://api.quran.com https://api.alquran.cloud https://www.mp3quran.net https://cdn.jsdelivr.net;
 object-src 'none';
 ```
 
