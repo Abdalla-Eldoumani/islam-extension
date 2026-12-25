@@ -3,31 +3,16 @@
   "name": "Qur'an & Sunnah Companion",
   "version": "2.2.1",
   "description": "Qur'an recitation, a hadith from Sahih al-Bukhari or Sahih Muslim each time you open it, and reminders to make dhikr.",
+  "minimum_chrome_version": "121",
   "permissions": [
     "offscreen",
     "storage",
     "alarms",
     "notifications"
   ],
-  "host_permissions": [
-    "https://api.quran.com/*",
-    "https://api.alquran.cloud/*",
-    "https://cdn.islamic.network/*",
-    "https://www.mp3quran.net/*",
-    "https://cdn.jsdelivr.net/*"
-  ],
   "background": {
     "service_worker": "background/background.js",
-    "scripts": ["background/background.js"],
     "type": "module"
-  },
-  "browser_specific_settings": {
-    "gecko": {
-      "id": "quran-sunnah-companion@example.com",
-      "data_collection_permissions": {
-        "required": ["none"]
-      }
-    }
   },
   "action": {
     "default_popup": "shared/popup/index.html",
@@ -39,6 +24,6 @@
     "128": "assets/icon128.png"
   },
   "content_security_policy": {
-    "extension_pages": "default-src 'self'; style-src 'self'; font-src 'self'; media-src https://download.quranicaudio.com https://cdn.islamic.network https://*.mp3quran.net; connect-src 'self' https://api.quran.com https://api.alquran.cloud https://cdn.islamic.network https://www.mp3quran.net https://cdn.jsdelivr.net; object-src 'none';"
+    "extension_pages": "default-src 'self'; style-src 'self'; font-src 'self'; media-src https://download.quranicaudio.com https://cdn.islamic.network https://*.mp3quran.net; connect-src 'self' https://api.quran.com https://api.alquran.cloud https://www.mp3quran.net https://cdn.jsdelivr.net; object-src 'none';"
   }
 }
