@@ -15,13 +15,13 @@ It stores your preferences and some caches in the browser's local extension stor
 | `alarms` | Runs the reminder schedule, the one-minute reminder dismissal, and the sleep timer. |
 | `notifications` | Shows a reminder as a system notification when that style is chosen. |
 
-The small reminder window uses the `windows` API, which needs no permission.
+The small reminder window uses the `windows` API, which needs no permission. Of these four, only `notifications` shows up in Chrome's install prompt.
 
 ### Firefox (Manifest V2)
 
-`storage`, `alarms` and `notifications`, plus the same host entries. The background page holds the audio element, so no `offscreen` permission is needed.
+`storage`, `alarms` and `notifications`. The background page holds the audio element, so no `offscreen` permission is needed.
 
-Neither build asks for `<all_urls>`, `tabs`, `activeTab`, `history` or `webRequest`, and neither injects scripts into web pages.
+Neither build asks for access to any website, or for `tabs`, `activeTab`, `history` or `webRequest`, and neither injects scripts into web pages.
 
 ### Hosts the extension fetches from
 
@@ -30,10 +30,9 @@ Neither build asks for `<all_urls>`, `tabs`, `activeTab`, `history` or `webReque
 | `api.quran.com` | Surah names, the Quran.com reciter list, and the address of each Quran.com recitation file. |
 | `www.mp3quran.net` | The MP3Quran reciter list. |
 | `api.alquran.cloud` | The Al-Quran Cloud audio editions, and the surah list if Quran.com does not answer. |
-| `cdn.islamic.network` | The directory of whole-surah audio files for the Al-Quran Cloud editions. |
 | `cdn.jsdelivr.net` | Hadith from the `fawazahmed0/hadith-api` repository at a pinned commit. |
 
-These are the `host_permissions` (Firefox: `permissions`) and the CSP `connect-src`.
+These make up the CSP `connect-src`. All four let any page read their answers, so the extension needs no host permission for them. Which Al-Quran Cloud editions exist as whole surahs is a list that ships with the extension, in `shared/editions.json`.
 
 ### Hosts audio plays from
 
@@ -68,7 +67,7 @@ The services receive nothing from storage and no identifier created by the exten
 - No accounts or sign-in.
 - No advertising.
 - No remote code: the CSP `default-src 'self'` allows scripts only from the extension package.
-- No access to your tabs, pages or browsing history.
+- No access to your tabs, pages or browsing history. The manifest asks for no host.
 
 ## Reporting a privacy issue
 
