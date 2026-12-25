@@ -27,7 +27,7 @@ test('placeholders survive in every locale', () => {
 });
 
 test('translate substitutes values literally and falls back to English, then the key', () => {
-  assert.equal(translate('en', 'playingBannerLabel', { surah: 'S', reciter: 'R $& $1' }), 'Playing: S · R $& $1');
+  assert.equal(translate('en', 'playingBannerLabel', { surah: 'S', reciter: 'R $& $1' }), 'Playing: S, R $& $1');
   assert.equal(translate('xx', 'play'), 'Play');
   assert.equal(translate('en', 'some_unknown_key_xyz'), 'some_unknown_key_xyz');
 });
