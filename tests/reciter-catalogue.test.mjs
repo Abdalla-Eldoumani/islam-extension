@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { parseSurahList, surahAudioBitrates, findReciter } from '../shared/reciter-catalogue.js';
+import { readFile } from 'node:fs/promises';
+import { surahAudioBitrates } from '../scripts/update-editions.mjs';
+
+// The catalogue asks for its bundled list by the extension's own address.
+globalThis.chrome = { runtime: { getURL: (path) => `chrome-extension://test/${path}` } };
+const { parseSurahList, fetchAlquranCloudReciters, findReciter } = await import('../shared/reciter-catalogue.js');
 
 const ALL = Array.from({ length: 114 }, (_, i) => i + 1);
 
@@ -41,16 +46,29 @@ test('surahAudioBitrates keeps complete editions at their highest bitrate', () =
     { type: 'report', directories: 4, files: 0 }
   ];
   const bitrates = surahAudioBitrates(listing);
-  assert.equal(bitrates.get('ed.full'), 128);
-  assert.equal(bitrates.get('ed.short'), 96);
-  assert.equal(bitrates.has('ed.other'), false);
-  assert.equal(bitrates.size, 2);
+  assert.deepEqual(bitrates, { 'ed.full': 128, 'ed.short': 96 });
 });
 
-test('surahAudioBitrates returns an empty map for an unexpected listing', () => {
+test('surahAudioBitrates returns nothing for an unexpected listing', () => {
   for (const bad of [null, {}, [], [{ type: 'report' }]]) {
-    assert.equal(surahAudioBitrates(bad).size, 0);
+    assert.deepEqual(surahAudioBitrates(bad), {});
   }
+});
+
+test('Al-Quran Cloud reciters come from the bundled list, with no request to the CDN', async (t) => {
+  const bundled = JSON.parse(await readFile(new URL('../shared/editions.json', import.meta.url), 'utf8'));
+  const [known] = Object.keys(bundled);
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    asked.push(url);
+    const body = url.startsWith('chrome-extension://')
+      ? bundled
+      : { data: [{ identifier: known, format: 'audio' }, { identifier: 'ed.verses', format: 'audio' }] };
+    return { ok: true, json: async () => body };
+  });
+  const reciters = await fetchAlquranCloudReciters();
+  assert.deepEqual(reciters.map((r) => [r.id, r.bitrate]), [[`islamic:${known}`, bundled[known]]]);
+  assert.deepEqual(asked.filter((url) => url.includes('islamic.network')), []);
 });
 
 test('findReciter matches the main id or a merged duplicate id', () => {
