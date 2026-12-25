@@ -457,12 +457,19 @@ html[dir="rtl"] .action__icon--forward {
   color: var(--ink-primary);
 }
 
-.surah-hero__name {
+.surah-hero__caption {
   font-family: var(--font-display);
   font-size: 19px;
   font-weight: 600;
   line-height: 1.3;
   color: var(--ink-secondary);
+}
+
+/* The display face draws 1 like a capital I, so 112 read as II2. */
+.surah-hero__number {
+  margin-inline-end: 6px;
+  font-family: var(--font-ui);
+  font-size: 15px;
 }
 
 /* ---- playback ------------------------------------------------------- */
