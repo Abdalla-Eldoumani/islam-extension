@@ -31,6 +31,12 @@ Firefox ESR, Developer Edition and Nightly can run unsigned add-ons after `xpins
 
 Load the `chrome/` directory as an unpacked extension from the browser's extensions page (`edge://extensions` in Edge). Brave's Shields can block the extension's requests; if surahs, reciters or hadith do not load, allow the hosts listed in `PRIVACY.md`.
 
+## When something doesn't work
+
+- Audio does not play: check the connection and try another reciter. A reciter who recorded only some surahs cannot play the others.
+- Notifications do not appear: allow notifications for the browser in the operating system settings, and for the extension if the browser asks. The small-window style needs no notification permission.
+- The extension does not load: turn on Developer mode and select the `chrome/` folder, or `firefox/manifest.json` in Firefox.
+
 ## Updating a manual install
 
 After pulling changes, run `npm run sync`, then press the reload button on the extensions page, or remove and load the temporary add-on again in Firefox.
