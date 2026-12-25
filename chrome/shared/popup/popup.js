@@ -9,7 +9,7 @@ import { getHadith, splitArabicRuns, splitNarrator, truncateHadith } from '../ha
 import { LANG_STORAGE_KEY, getCurrentLang, resolveLang, setCurrentLang, t } from '../i18n.js';
 import { getSuraAudioUrl, hasSurah } from '../audio-urls.js';
 import { findReciter, loadReciters } from '../reciter-catalogue.js';
-import { isValidInterval } from '../reminders.js';
+import { DEFAULT_REMINDERS, isValidInterval } from '../reminders.js';
 import { fillDhikr, fillSource } from './dhikr-view.js';
 
 const MESSAGE_TIMEOUT_MS = 5000;
@@ -32,7 +32,7 @@ const view = {
   hadith: undefined,
   hadithExpanded: false,
   dhikrIndex: 0,
-  reminders: { notificationsEnabled: false, interval: 60, mode: 'notification' }
+  reminders: DEFAULT_REMINDERS
 };
 
 let suraBox = null;
