@@ -7,8 +7,8 @@ import { browser } from './browser.js';
 const QURAN_COM_RECITERS = 'https://api.quran.com/api/qdc/audio/reciters?locale=en';
 const MP3QURAN_RECITERS = 'https://www.mp3quran.net/api/_english.json';
 const ALQURAN_CLOUD_EDITIONS = 'https://api.alquran.cloud/v1/edition/format/audio';
-// Directory listing of the CDN's audio-surah/<bitrate>/<edition>/<n>.mp3 files.
-const SURAH_AUDIO_INDEX = 'https://cdn.islamic.network/quran/info/by-surah/info.json';
+// Edition to bitrate, written by scripts/update-editions.mjs.
+const EDITION_BITRATES = browser.runtime.getURL('shared/editions.json');
 
 const CACHE_KEY = 'reciterCatalog';
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
@@ -54,38 +54,21 @@ export async function fetchMp3QuranReciters() {
     .filter((r) => r.surahs === null || r.surahs.length > 0);
 }
 
-// Maps edition identifier to bitrate for every edition with all 114 files,
-// taking the highest bitrate when an edition is listed under several.
-export function surahAudioBitrates(listing) {
-  const root = Array.isArray(listing) ? listing.find((node) => node.type === 'directory') : null;
-  const bitrates = new Map();
-  for (const rate of root?.contents || []) {
-    if (!/^\d+$/.test(rate.name)) continue;
-    for (const edition of rate.contents || []) {
-      const files = (edition.contents || []).filter((f) => /^\d+\.mp3$/.test(f.name));
-      const bitrate = Number(rate.name);
-      if (files.length === 114 && (bitrates.get(edition.name) || 0) < bitrate) bitrates.set(edition.name, bitrate);
-    }
-  }
-  return bitrates;
-}
-
 // Al-Quran Cloud lists many verse-by-verse editions; only the ones the CDN
 // serves as whole surahs are offered.
 export async function fetchAlquranCloudReciters() {
-  const [editions, listing] = await Promise.all([
+  const [editions, bitrates] = await Promise.all([
     getJson(ALQURAN_CLOUD_EDITIONS),
-    getJson(SURAH_AUDIO_INDEX)
+    getJson(EDITION_BITRATES)
   ]);
-  const bitrates = surahAudioBitrates(listing);
   return (editions.data || [])
-    .filter((e) => e.format === 'audio' && bitrates.has(e.identifier))
+    .filter((e) => e.format === 'audio' && Object.hasOwn(bitrates, e.identifier))
     .map((e) => ({
       id: `islamic:${e.identifier}`,
       reciter_name: e.englishName || e.identifier,
       style: '',
       source: 'alquran-cloud',
-      bitrate: bitrates.get(e.identifier)
+      bitrate: bitrates[e.identifier]
     }));
 }
 
