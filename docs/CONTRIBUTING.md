@@ -21,7 +21,7 @@ Load `chrome/` as an unpacked extension in `chrome://extensions`, and `firefox/m
 ```bash
 npm run check-sync     # shared/ copies match
 npm test               # unit tests for the shared modules
-npm run lint:chrome    # web-ext lint on the Chrome build
+npm run lint:chrome    # web-ext lint on the Chrome build, minus two rules about Firefox keys
 npm run lint:firefox   # web-ext lint on the Firefox build
 npm run build:chrome   # chrome-build.zip, without Markdown files
 npm run build:firefox  # firefox-build.zip
@@ -47,7 +47,7 @@ A new audio provider touches three places:
 
 1. A `fetchXxxReciters` function in `shared/reciter-catalogue.js` returning entries shaped like the others (`id: '<provider>:<rawId>'`, `reciter_name`, `style`, `source`, and whatever the URL needs), added to `fetchReciters`.
 2. A branch in `getSuraAudioUrl` in `shared/audio-urls.js` that builds a whole-surah URL. Only providers that serve whole surahs fit the player.
-3. The media host in `ALLOWED_MEDIA_HOSTS` in `shared/audio-urls.js` and in both manifests' `media-src`, plus the API host in `host_permissions` (Firefox: `permissions`) and `connect-src`. Describe the host in `docs/PRIVACY.md` and `docs/SECURITY.md`.
+3. The media host in `ALLOWED_MEDIA_HOSTS` in `shared/audio-urls.js` and in both manifests' `media-src`, plus the API host in `connect-src`. The API has to answer with `Access-Control-Allow-Origin: *`, because the extension asks for no host permission. Describe the host in `docs/PRIVACY.md` and `docs/SECURITY.md`.
 
 Then run `npm run sync`, reload both builds, and play the first and last surah with a reciter from the new provider.
 
