@@ -95,7 +95,7 @@ On open, the popup restores the saved surah and reciter. If audio is live in the
 `shared/reminders.js` keeps everything in storage and alarms, so it survives Chrome stopping the service worker.
 
 - `updateReminders` validates the settings (30 to 3600 seconds, mode `notification` or `popup`), stores them under `dhikrSettings`, and creates the `dhikr-reminder` alarm with the interval as its period. A change of mode alone keeps the running alarm, because the mode is read when the alarm fires.
-- When `dhikr-reminder` fires, the background shows a random dhikr as a notification or as a small window (`shared/popup/reminder.html?dhikr=<index>`), records what it showed under `shownReminder`, and sets the one-minute `dhikr-dismiss` alarm. The next reminder replaces the previous one; `dhikr-dismiss` closes it if nothing replaces it.
+- When `dhikr-reminder` fires, the background shows a random dhikr as a notification or as a small window (`shared/popup/reminder.html?dhikr=<index>`), records what it showed under `shownReminder`, and sets the one-minute `dhikr-dismiss` alarm. The next reminder replaces the previous one; `dhikr-dismiss` closes it if nothing replaces it. The window opens with `focused: false`, so on Chrome what you are typing keeps going where it was. Firefox still gives the window the focus.
 - On browser start and on install or update, the background clears any reminder left from the last session and recreates the alarm if reminders are on.
 
 Notification and window text use the language chosen in the popup. Chrome's alarms fire at most every 30 seconds from Chrome 120; Firefox documents no minimum.
@@ -123,7 +123,7 @@ Installing or updating removes keys earlier versions used: `currentDhikr`, `reci
 
 - **Quran.com** (`api.quran.com/api/qdc/audio/reciters`): the chapter reciters.
 - **MP3Quran** (`www.mp3quran.net/api/_english.json`): reciters on https servers. The `suras` field says which surahs each one recorded; complete reciters store `surahs: null`.
-- **Al-Quran Cloud** (`api.alquran.cloud/v1/edition/format/audio`), filtered by the Islamic Network CDN's directory listing (`cdn.islamic.network/quran/info/by-surah/info.json`): only editions with all 114 whole-surah files are offered, at the highest bitrate listed for them.
+- **Al-Quran Cloud** (`api.alquran.cloud/v1/edition/format/audio`), filtered by the bundled `shared/editions.json`, which names the editions the Islamic Network CDN holds as 114 whole-surah files and the highest bitrate of each. `node scripts/update-editions.mjs` writes that file from the CDN's directory listing. An edition the CDN adds later shows up after the next run.
 
 Entries with the same name and style are merged; the merged ids stay in `altIds` so an older saved selection still resolves.
 
@@ -134,7 +134,7 @@ Entries with the same name and style are merged; the merged ids stay in `altIds`
 - Bukhari: the dataset's number is sunnah.com's number.
 - Muslim: sunnah.com numbers by the dataset's `arabicnumber`. `408` stays `408`, `2708.01` becomes `2708a`; other decimals and entries without an `arabicnumber` are skipped.
 
-Up to eight entries are tried per hadith. The popup shows the next cached hadith and refills the cache in the background.
+Up to eight entries are tried per hadith. The popup shows the next cached hadith and refills the cache in the background, saving each one as it arrives, because closing the popup stops the refill.
 
 ## Sync mechanism
 
