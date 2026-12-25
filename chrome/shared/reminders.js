@@ -17,7 +17,8 @@ const REMINDER_ALARM = 'dhikr-reminder';
 const DISMISS_ALARM = 'dhikr-dismiss';
 const NOTIFICATION_ID = 'dhikr-reminder';
 const DISMISS_AFTER_MINUTES = 1;
-const DEFAULTS = { notificationsEnabled: false, interval: 60, mode: 'notification' };
+// Long enough that a reminder, which stays for a minute, is off the screen most of the time.
+export const DEFAULT_REMINDERS = { notificationsEnabled: false, interval: 900, mode: 'notification' };
 
 // Firefox accepts only type, title, message and iconUrl in a notification.
 const isFirefox = typeof browser?.runtime?.getBrowserInfo === 'function';
@@ -28,7 +29,7 @@ export function isValidInterval(seconds) {
 
 export async function getReminderSettings() {
   const { [SETTINGS_KEY]: saved } = await browser.storage.local.get(SETTINGS_KEY);
-  return { ...DEFAULTS, ...saved };
+  return { ...DEFAULT_REMINDERS, ...saved };
 }
 
 async function notificationsBlocked() {
