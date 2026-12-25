@@ -16,7 +16,7 @@ export function fillSource(el, source, lang, extra) {
   link.rel = 'noopener noreferrer';
   link.textContent = sourceLabel(source, lang);
   el.replaceChildren(link);
-  if (extra) el.append(` · ${extra}`);
+  if (extra) el.append(`, ${extra}`);
   el.hidden = false;
 }
 
