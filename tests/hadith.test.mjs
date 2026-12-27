@@ -121,6 +121,11 @@ test('isSafeHadithText rejects empty, non-string, and over-length input', () => 
   assert.equal(isSafeHadithText('y'.repeat(4097)), false);
 });
 
+test('isSafeHadithText rejects text with a letter lost to a bad encoding', () => {
+  assert.equal(isSafeHadithText('synthetic fil\uFFFDer'), false);
+  assert.equal(isSafeHadithText('synthetic \uFFFC filler'), false);
+});
+
 test('isSafeHadithText accepts ordinary synthetic text within bounds', () => {
   assert.equal(isSafeHadithText('an ordinary line of synthetic filler text'), true);
   assert.equal(isSafeHadithText('z'.repeat(4096)), true);
