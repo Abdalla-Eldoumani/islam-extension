@@ -3,9 +3,9 @@
 // worker can be stopped between reminders without losing anything.
 
 import { browser } from './browser.js';
-import { dhikrCollection, randomDhikrIndex, virtueFor } from './dhikr.js';
+import { dhikrCollection, meaningFor, randomDhikrIndex, virtueFor } from './dhikr.js';
 import { LANG_STORAGE_KEY, resolveLang, translate } from './i18n.js';
-import { sourceLabel } from './sources.js';
+import { gradeLabel, sourceLabel } from './sources.js';
 
 export const MIN_INTERVAL_SECONDS = 30;
 export const MAX_INTERVAL_SECONDS = 3600;
@@ -93,10 +93,11 @@ async function uiLanguage() {
 
 function notificationOptions(dhikr, lang) {
   const lines = [dhikr.arabic];
-  if (lang !== 'ar') lines.push(dhikr.english);
+  if (lang !== 'ar') lines.push(meaningFor(dhikr, lang).text);
   const virtue = virtueFor(dhikr, lang);
   if (virtue) lines.push(virtue.text);
-  lines.push(sourceLabel(dhikr.source, lang));
+  const source = [sourceLabel(dhikr.source, lang), gradeLabel(dhikr.source, lang)].filter(Boolean);
+  lines.push(source.join(lang === 'ar' ? '، ' : ', '));
   const options = {
     type: 'basic',
     iconUrl: browser.runtime.getURL('assets/icon128.png'),
