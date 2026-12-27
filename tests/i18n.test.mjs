@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { I18N, t, translate, setCurrentLang, getCurrentLang, resolveLang } from '../shared/i18n.js';
+import { I18N, digits, getCurrentLang, plainDigits, quote, resolveLang, setCurrentLang, t, translate } from '../shared/i18n.js';
 
 test('English, French and Arabic share the same keys', () => {
   const en = Object.keys(I18N.en).sort();
@@ -49,4 +49,18 @@ test('resolveLang prefers the saved choice, then the browser language, then Engl
   assert.equal(resolveLang('xx', 'ar-EG'), 'ar');
   assert.equal(resolveLang(null, 'de-DE'), 'en');
   assert.equal(resolveLang(null, undefined), 'en');
+});
+
+test('Arabic is written with its own digits, the other two with the ordinary ones', () => {
+  assert.equal(digits('ar', 6011), '\u0666\u0660\u0661\u0661');
+  assert.equal(digits('ar', '20:25-26'), '\u0662\u0660:\u0662\u0665-\u0662\u0666');
+  assert.equal(digits('fr', 6011), '6011');
+  assert.equal(plainDigits(digits('ar', '0123456789')), '0123456789');
+  for (const [key, value] of Object.entries(I18N.ar)) assert.doesNotMatch(value.replace(/\{\w+\}/g, ''), /\d/, key);
+});
+
+test('a quotation has the marks of its language', () => {
+  assert.equal(quote('x', 'en'), '\u201cx\u201d');
+  assert.equal(quote('x', 'fr'), '\u00ab\u00a0x\u00a0\u00bb');
+  assert.equal(quote('x', 'ar'), '\u00abx\u00bb');
 });
