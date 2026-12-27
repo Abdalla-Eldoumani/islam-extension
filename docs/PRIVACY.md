@@ -58,7 +58,7 @@ Removing the extension from `chrome://extensions` or `about:addons` deletes all 
 
 ## What the services receive
 
-Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses. GitHub gets that address and your IP address like any other host here, and nothing else.
+Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses. GitHub gets it for every hadith, and jsDelivr only when GitHub doesn't answer.
 
 The services receive nothing from storage and no identifier created by the extension. The extension does not sign in to any service.
 
