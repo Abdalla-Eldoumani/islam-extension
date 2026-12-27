@@ -6,6 +6,9 @@ import { englishTranslator, splitArabic, splitArabicRuns, splitLatin, splitNarra
 import { digits, quote, translate } from '../i18n.js';
 import { gradeLabel, sourceLabel, sourceUrl } from '../sources.js';
 
+// Quran.com writes a space before a pause mark, and the mark belongs over the word.
+const overTheWord = (verse) => verse.replace(/ (?=[\u06D6-\u06DC])/g, '');
+
 // Each line is { kind, text, lang, note }. note is the footnote its mark points to.
 export function dhikrPage(dhikr, lang) {
   const latin = lang !== 'ar';
@@ -19,7 +22,7 @@ export function dhikrPage(dhikr, lang) {
   if (moment) lines.push({ kind: 'moment', text: line.text, lang: line.lang });
   lines.push({
     kind: dhikr.source.quran ? 'verse' : 'dhikr',
-    text: dhikr.arabic,
+    text: dhikr.source.quran ? overTheWord(dhikr.arabic) : dhikr.arabic,
     lang: 'ar',
     note: latin ? 0 : 1
   });
