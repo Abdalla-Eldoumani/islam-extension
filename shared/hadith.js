@@ -22,13 +22,19 @@ const EDITION_HOSTS = [
   `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@${HADITH_PIN}/editions`
 ];
 
+// Some networks block a host without an answer, which would hold the page up.
+const HOST_TIMEOUT_MS = 5000;
+
 async function fetchEntry(edition, entryNumber) {
   for (const host of EDITION_HOSTS) {
     try {
-      const res = await fetch(`${host}/${edition}/${entryNumber}.min.json`, { cache: 'force-cache' });
+      const res = await fetch(`${host}/${edition}/${entryNumber}.min.json`, {
+        cache: 'force-cache',
+        signal: AbortSignal.timeout(HOST_TIMEOUT_MS)
+      });
       if (res.ok) return (await res.json()).hadiths?.[0] ?? null;
     } catch (_) {
-      // Unreachable or not JSON: the next host has the same file.
+      // Too slow, unreachable or not JSON: the next host has the same file.
     }
   }
   return null;
