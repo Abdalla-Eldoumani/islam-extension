@@ -170,9 +170,9 @@ test('splitArabicRuns treats a presentation-form ligature as an Arabic run and p
 // Answers every request the way the given function says, and keeps the addresses.
 function mockFetch(t, answer) {
   const asked = [];
-  t.mock.method(globalThis, 'fetch', async (url) => {
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
     asked.push(new URL(url));
-    return answer(new URL(url));
+    return answer(new URL(url), options);
   });
   return asked;
 }
@@ -185,9 +185,15 @@ test('a hadith comes from GitHub with one request', async (t) => {
   assert.deepEqual(asked.map((url) => url.hostname), ['raw.githubusercontent.com']);
 });
 
-test('when GitHub has no answer the same file comes from jsDelivr', async (t) => {
-  for (const refuse of [() => ({ ok: false, status: 429 }), () => { throw new TypeError('Failed to fetch'); }]) {
-    const asked = mockFetch(t, (url) => (url.hostname === 'raw.githubusercontent.com' ? refuse() : entry));
+test('when GitHub refuses, fails or never answers, the same file comes from jsDelivr', async (t) => {
+  const never = ({ signal }) => new Promise((_, reject) => { signal.onabort = () => reject(signal.reason); });
+  for (const refuse of [() => ({ ok: false, status: 429 }), () => { throw new TypeError('Failed to fetch'); }, never]) {
+    t.mock.method(AbortSignal, 'timeout', () => {
+      const soon = new AbortController();
+      setTimeout(() => soon.abort(), 5);
+      return soon.signal;
+    });
+    const asked = mockFetch(t, (url, options) => (url.hostname === 'raw.githubusercontent.com' ? refuse(options) : entry));
     assert.equal((await fetchRandomHadith('ar')).text, 'synthetic filler');
     const [github, jsdelivr] = asked;
     assert.equal(jsdelivr.hostname, 'cdn.jsdelivr.net');
