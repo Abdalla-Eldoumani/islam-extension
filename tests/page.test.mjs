@@ -75,6 +75,12 @@ test('a hadith stands on its page whole, however long it is', () => {
   }
 });
 
+test('only a short opening is set apart as the line of the narrator', () => {
+  const opening = (length) => hadithPage(hadith('x'.repeat(length - 1) + ':synthetic filler'), 'en').lines.map((line) => line.kind);
+  assert.deepEqual(opening(120), ['narrator', 'hadith']);
+  assert.deepEqual(opening(121), ['hadith', 'hadith']);
+});
+
 test('the footnote of a hadith says whose translation it is', () => {
   const credit = (lang, collection) => hadithPage(hadith('synthetic filler', collection), lang).notes[0].credit;
   for (const collection of ['bukhari', 'muslim']) {
