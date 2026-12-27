@@ -1,7 +1,16 @@
 # Changelog
 
-## Unreleased
+## 2.3.0 (27 December 2026)
 
+- The popup is one page of a small book now, with a hadith or a dhikr on it, and it turns to another page each time you open it. Where the text comes from is a footnote under it, with who graded it and whose translation it is. A long hadith is shown whole and scrolls, so "See full hadith" is gone.
+- The player is a line at the foot of the page. Press it to choose the surah and the reciter, and to set autoplay or the sleep timer. While a surah plays, the line has its name in Arabic, the time and a pause button.
+- "Next hadith" gives you another hadith without closing the popup.
+- The reminders open from the top of the page. The small reminder window looks like the page, and the notification has its lines in the same order.
+- The lists of surahs and reciters open whole, at the one you chose. Before, you saw only that one until you cleared it.
+- In Arabic, numbers have Arabic digits, and the reciters have their Arabic names, as Quran.com, MP3Quran and Al-Quran Cloud write them. You can type an interval in Arabic digits too.
+- The verses are set in Amiri Quran, with the sukoon a mushaf has. A pause sign stays with its word, and no line ends on the word for "no".
+- English and French are set in a cut of Gentium Book Plus. The fonts take 200 KB instead of 315.
+- The icon is a small book.
 - Chrome no longer asks for access to any website when you install the extension. The one list that needed it, which Al-Quran Cloud editions exist as whole surahs, now ships with the extension in `shared/editions.json`. The Firefox build dropped its host permissions too.
 - Reminders come every 15 minutes unless you choose otherwise. The old default was every minute, and since a reminder stays for a minute there was always one on the screen. An interval you already saved is kept.
 - On Chrome, the small reminder window no longer takes the keyboard while you type.
@@ -9,7 +18,7 @@
 - Hadith come from GitHub first, and from jsDelivr when GitHub doesn't answer. It's the same dataset at the same commit. The dataset is over jsDelivr's size limit, so jsDelivr refuses part of the files.
 - 32 of the Arabic hadith have a broken character in the dataset where a letter was lost. The popup skips them.
 - Brackets, quotation marks and full stops in Arabic text come from Amiri like the letters. The opening round bracket used to be drawn turned around.
-- The surah number above the player is readable. 112 looked like II2.
+- The surah numbers are readable. 112 looked like II2.
 - Offline, the two pickers say "No connection". The old message was cut off.
 - Dhikr. The Arabic of each dhikr is now copied from the hadith it names, and the English is the wording on sunnah.com, or marked as this project's own. In French the meanings and the virtues are in French, and the Qur'anic adhkar use Muhammad Hamidullah's translation.
 - Dhikr. Four were cut short and are complete now: the salawat, the qunut of the witr, 27:19, and 71:28 up to the believing men and women. The source line gives al-Albani's grading for every hadith from outside al-Bukhari and Muslim, and six adhkar say when they are said, like between the two prostrations.
