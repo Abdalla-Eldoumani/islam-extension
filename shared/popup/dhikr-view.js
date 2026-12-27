@@ -1,22 +1,31 @@
 // Renders one dhikr and its source line. Used by the popup and by the
 // reminder window so both show the same text the same way.
 
-import { virtueFor } from '../dhikr.js';
+import { meaningFor, virtueFor } from '../dhikr.js';
 import { translate } from '../i18n.js';
-import { sourceLabel, sourceUrl } from '../sources.js';
+import { gradeLabel, sourceLabel, sourceUrl } from '../sources.js';
 
 function quote(text, lang) {
-  return lang === 'ar' ? `«${text}»` : `“${text}”`;
+  if (lang === 'ar') return `«${text}»`;
+  return lang === 'fr' ? `«\u00a0${text}\u00a0»` : `“${text}”`;
 }
 
-export function fillSource(el, source, lang, extra) {
+function sourceLink(source, lang) {
   const link = document.createElement('a');
   link.href = sourceUrl(source);
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = sourceLabel(source, lang);
-  el.replaceChildren(link);
-  if (extra) el.append(`, ${extra}`);
+  return link;
+}
+
+// The link to the source, then its grading and whose translation it is.
+export function fillSource(el, source, lang, credit) {
+  el.replaceChildren(sourceLink(source, lang));
+  const comma = lang === 'ar' ? '، ' : ', ';
+  for (const note of [gradeLabel(source, lang), credit]) {
+    if (note) el.append(comma, note);
+  }
   el.hidden = false;
 }
 
@@ -35,7 +44,9 @@ export function fillDhikr(els, dhikr, lang) {
   els.translit.hidden = !latin;
   els.translit.textContent = dhikr.transliteration;
   els.meaning.hidden = !latin;
-  els.meaning.textContent = dhikr.english;
+  const meaning = meaningFor(dhikr, lang);
+  els.meaning.textContent = meaning.text;
+  els.meaning.lang = meaning.lang;
 
   const virtue = virtueFor(dhikr, lang);
   els.virtue.hidden = !virtue;
@@ -44,11 +55,8 @@ export function fillDhikr(els, dhikr, lang) {
     els.virtue.lang = virtue.lang;
     els.virtue.dir = virtue.lang === 'ar' ? 'rtl' : 'ltr';
   }
-  let credit = null;
-  if (latin && dhikr.source.translation) {
-    credit = translate(lang, 'translationName', { name: dhikr.source.translation });
-  } else if (latin && dhikr.englishFromSunnah) {
-    credit = translate(lang, 'englishFrom');
-  }
+  const credit = latin ? translate(lang, meaning.credit, { name: meaning.name }) : '';
   fillSource(els.source, dhikr.source, lang, credit);
+  // The virtue can come from another hadith than the dhikr itself.
+  if (dhikr.virtue?.source) els.source.append(lang === 'ar' ? '؛ ' : '; ', sourceLink(dhikr.virtue.source, lang));
 }
