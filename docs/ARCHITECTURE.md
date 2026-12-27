@@ -139,7 +139,7 @@ When the popup is in Arabic, it also reads the Arabic versions of the Quran.com 
 
 ## Hadith
 
-`shared/hadith.js` picks Sahih al-Bukhari or Sahih Muslim at random, then a random entry number, and fetches it from the fawazahmed0/hadith-api dataset at a pinned commit, in the edition for the popup's language (`eng-`, `fra-` or `ara-`). It asks GitHub first and jsDelivr second. The dataset is over jsDelivr's size limit, so jsDelivr answers 403 for part of the files. It keeps the hadith only when the text passes the safety check and its number maps to one sunnah.com page:
+`shared/hadith.js` picks Sahih al-Bukhari or Sahih Muslim at random, then a random entry number, and fetches it from the fawazahmed0/hadith-api dataset at a pinned commit, in the edition for the popup's language (`eng-`, `fra-` or `ara-`). It asks GitHub first, and jsDelivr when GitHub refuses, fails or takes more than five seconds. The dataset is over jsDelivr's size limit, so jsDelivr answers 403 for part of the files. It keeps the hadith only when the text passes the safety check and its number maps to one sunnah.com page:
 
 - Bukhari: the dataset's number is sunnah.com's number.
 - Muslim: sunnah.com numbers by the dataset's `arabicnumber`. `408` stays `408`, `2708.01` becomes `2708a`; other decimals and entries without an `arabicnumber` are skipped.
