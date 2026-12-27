@@ -1,7 +1,7 @@
 // Adhkar shown in the popup and in reminders. Religious content: do not
 // paraphrase, retranslate or retype any of it.
 //
-// Qur'an entries are copied byte for byte from api.quran.com: the Imlaei text,
+// Qur'an entries are copied byte for byte from api.quran.com: the Uthmani text,
 // the Saheeh International English and Muhammad Hamidullah's French. A hadith
 // entry carries the Arabic of the hadith it names, copied exactly from the
 // hadith-api dataset, which has sunnah.com's text. englishFromSunnah marks an
@@ -172,14 +172,14 @@ export const dhikrCollection = [
     }
   },
   {
-    arabic: 'حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ',
+    arabic: 'حَسْبُنَا ٱللَّهُ وَنِعْمَ ٱلْوَكِيلُ',
     transliteration: 'Hasbuna Allahu wa ni\'ma al-wakil',
     english: 'Sufficient for us is Allāh, and [He is] the best Disposer of affairs.',
     french: 'Allah nous suffit; et Il est notre meilleur garant !',
     source: { quran: '3:173', translation: 'Saheeh International', translationFr: 'Muhammad Hamidullah' }
   },
   {
-    arabic: 'رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ',
+    arabic: 'رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةً وَفِى ٱلْـَٔاخِرَةِ حَسَنَةً وَقِنَا عَذَابَ ٱلنَّارِ',
     transliteration: 'Rabbana atina fi ad-dunya hasanatan wa fi al-akhirati hasanatan wa qina \'adhab an-nar',
     english: 'Our Lord, give us in this world [that which is] good and in the Hereafter [that which is] good and protect us from the punishment of the Fire.',
     french: 'Seigneur ! Accorde nous belle part ici-bas, et belle part aussi dans l’au-delà; et protège-nous du châtiment du Feu !',
@@ -251,7 +251,7 @@ export const dhikrCollection = [
     }
   },
   {
-    arabic: 'رَبِّ أَوْزِعْنِي أَنْ أَشْكُرَ نِعْمَتَكَ الَّتِي أَنْعَمْتَ عَلَيَّ وَعَلَىٰ وَالِدَيَّ وَأَنْ أَعْمَلَ صَالِحًا تَرْضَاهُ وَأَدْخِلْنِي بِرَحْمَتِكَ فِي عِبَادِكَ الصَّالِحِينَ',
+    arabic: 'رَبِّ أَوْزِعْنِىٓ أَنْ أَشْكُرَ نِعْمَتَكَ ٱلَّتِىٓ أَنْعَمْتَ عَلَىَّ وَعَلَىٰ وَٰلِدَىَّ وَأَنْ أَعْمَلَ صَـٰلِحًا تَرْضَىٰهُ وَأَدْخِلْنِى بِرَحْمَتِكَ فِى عِبَادِكَ ٱلصَّـٰلِحِينَ',
     transliteration: 'Rabbi awzi\'ni an ashkura ni\'mataka allati an\'amta \'alayya wa \'ala walidayya wa an a\'mala salihan tardahu wa adkhilni bi-rahmatika fi \'ibadika as-salihin',
     english: 'My Lord, enable me to be grateful for Your favor which You have bestowed upon me and upon my parents and to do righteousness of which You approve. And admit me by Your mercy into [the ranks of] Your righteous servants.',
     french: 'Permets-moi Seigneur, de rendre grâce pour le bienfait dont Tu m’as comblé ainsi que mes père et mère, et que je fasse une bonne œuvre que Tu agrées et fais-moi entrer, par Ta miséricorde, parmi Tes serviteurs vertueux.',
@@ -312,28 +312,28 @@ export const dhikrCollection = [
     }
   },
   {
-    arabic: 'حَسْبِيَ اللَّهُ لَا إِلَٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ',
+    arabic: 'حَسْبِىَ ٱللَّهُ لَآ إِلَـٰهَ إِلَّا هُوَ ۖ عَلَيْهِ تَوَكَّلْتُ ۖ وَهُوَ رَبُّ ٱلْعَرْشِ ٱلْعَظِيمِ',
     transliteration: 'Hasbiya Allahu la ilaha illa huwa, \'alayhi tawakkaltu, wa huwa Rabbu al-\'arshi al-\'azim',
     english: 'Sufficient for me is Allāh; there is no deity except Him. On Him I have relied, and He is the Lord of the Great Throne.',
     french: 'Allah me suffit ! Il n’y a de divinité que Lui. En Lui je place ma confiance; et Il est Seigneur du Trône immense !',
     source: { quran: '9:129', translation: 'Saheeh International', translationFr: 'Muhammad Hamidullah' }
   },
   {
-    arabic: 'رَبِّ اشْرَحْ لِي صَدْرِي وَيَسِّرْ لِي أَمْرِي',
+    arabic: 'رَبِّ ٱشْرَحْ لِى صَدْرِى وَيَسِّرْ لِىٓ أَمْرِى',
     transliteration: 'Rabbi ishrah li sadri wa yassir li amri',
     english: 'My Lord, expand [i.e., relax] for me my breast [with assurance] And ease for me my task',
     french: 'Seigneur ! Ouvre-moi ma poitrine, et facilite ma mission !',
     source: { quran: '20:25-26', translation: 'Saheeh International', translationFr: 'Muhammad Hamidullah' }
   },
   {
-    arabic: 'رَّبِّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِمَن دَخَلَ بَيْتِيَ مُؤْمِنًا وَلِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ',
+    arabic: 'رَّبِّ ٱغْفِرْ لِى وَلِوَٰلِدَىَّ وَلِمَن دَخَلَ بَيْتِىَ مُؤْمِنًا وَلِلْمُؤْمِنِينَ وَٱلْمُؤْمِنَـٰتِ',
     transliteration: 'Rabbi ighfir li wa li-walidayya wa li-man dakhala baytiya mu\'minan wa lil-mu\'minina wal-mu\'minat',
     english: 'My Lord, forgive me and my parents and whoever enters my house a believer and the believing men and believing women.',
     french: 'Seigneur! Pardonne-moi, et à mes père et mère et à celui qui entre dans ma demeure croyant, ainsi qu’aux croyants et croyantes',
     source: { quran: '71:28', translation: 'Saheeh International', translationFr: 'Muhammad Hamidullah' }
   },
   {
-    arabic: 'رَّبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا',
+    arabic: 'رَّبِّ ٱرْحَمْهُمَا كَمَا رَبَّيَانِى صَغِيرًا',
     transliteration: 'Rabbi irhamhuma kama rabbayani saghira',
     english: 'My Lord, have mercy upon them as they brought me up [when I was] small.',
     french: 'Seigneur ! Fais-leur, à tous deux, miséricorde comme ils m’ont élevé tout petit !',
