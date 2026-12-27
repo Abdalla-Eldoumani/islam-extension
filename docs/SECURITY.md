@@ -33,6 +33,7 @@ The extension runs in the popup, the reminder window, a background context (the 
 
 - the text is a non-empty string of at most 4096 characters,
 - it contains none of `<script`, `<iframe`, `<object` or `<embed` (in any case),
+- it has no replacement character (U+FFFD or U+FFFC), which marks a letter that was lost. 32 of the Arabic entries have one,
 - the collection is Sahih al-Bukhari or Sahih Muslim, and the number maps to one sunnah.com page.
 
 A rejected entry is skipped and another is tried, up to eight times. Cached entries are checked again every time they are read. If nothing passes, the popup shows the shahada, labelled as such, and says the hadith could not load.
