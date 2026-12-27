@@ -368,6 +368,10 @@ body:not([data-ready]) > * {
   transform: none;
 }
 
+.notes:empty::before {
+  display: none;
+}
+
 .note {
   position: relative;
   text-wrap: balance;
