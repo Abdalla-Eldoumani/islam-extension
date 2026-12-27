@@ -35,7 +35,7 @@ Religious content is read-only. The Qur'an text and its translation, the hadith 
 
 If something in religious text looks wrong, open an issue that names the entry and links to the primary source (sunnah.com for hadith, quran.com for verses). The maintainer checks it against the source and makes the change.
 
-Each dhikr in `shared/dhikr.js` carries its source. A new entry needs one too: a hadith as `{ collection, number }` using sunnah.com's numbering, or verses as `{ quran: '20:25-26', translation: 'Saheeh International' }` with the exact text from the Quran.com API. A virtue line is added only with a source graded sahih or hasan.
+Each dhikr in `shared/dhikr.js` carries its source. A new entry needs one too: a hadith as `{ collection, number }` using sunnah.com's numbering, with al-Albani's `grade` when it isn't from al-Bukhari or Muslim, or verses as `{ quran: '20:25-26', translation: 'Saheeh International', translationFr: 'Muhammad Hamidullah' }` with the exact text from the Quran.com API. The Arabic is the hadith's own, copied. A count or a time goes into `when` only if the hadith says it, and a virtue is added only with a source graded sahih or hasan.
 
 ## Adding a reciter
 
