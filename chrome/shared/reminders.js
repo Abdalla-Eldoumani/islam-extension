@@ -101,13 +101,16 @@ function notificationOptions(dhikr, lang) {
   else if (line) words.unshift(line.text);
   const comma = lang === 'ar' ? '، ' : ', ';
   const source = [sourceLabel(dhikr.source, lang), gradeLabel(dhikr.source, lang)].filter(Boolean).join(comma);
+  // A left-to-right mark in front, or the Arabic turns the English and French
+  // lines round and their full stops stand on the left.
+  const message = (lines) => (lang === 'ar' ? '' : '\u200e') + lines.join('\n');
   const options = {
     type: 'basic',
     iconUrl: browser.runtime.getURL('assets/icon128.png'),
     title: translate(lang, 'reminderTitle')
   };
-  if (isFirefox) return { ...options, message: [...words, source].join('\n') };
-  return { ...options, message: words.join('\n'), contextMessage: source, requireInteraction: true, priority: 2 };
+  if (isFirefox) return { ...options, message: message([...words, source]) };
+  return { ...options, message: message(words), contextMessage: source, requireInteraction: true, priority: 2 };
 }
 
 async function showReminder() {
