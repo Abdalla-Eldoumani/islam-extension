@@ -30,9 +30,10 @@ Neither build asks for access to any website, or for `tabs`, `activeTab`, `histo
 | `api.quran.com` | Surah names, the Quran.com reciter list, and the address of each Quran.com recitation file. |
 | `www.mp3quran.net` | The MP3Quran reciter list. |
 | `api.alquran.cloud` | The Al-Quran Cloud audio editions, and the surah list if Quran.com does not answer. |
-| `cdn.jsdelivr.net` | Hadith from the `fawazahmed0/hadith-api` repository at a pinned commit. |
+| `raw.githubusercontent.com` | Hadith from the `fawazahmed0/hadith-api` repository on GitHub, at a pinned commit. |
+| `cdn.jsdelivr.net` | The same hadith files at the same commit, asked only when GitHub doesn't answer. |
 
-These make up the CSP `connect-src`. All four let any page read their answers, so the extension needs no host permission for them. Which Al-Quran Cloud editions exist as whole surahs is a list that ships with the extension, in `shared/editions.json`.
+These make up the CSP `connect-src`. All five let any page read their answers, so the extension needs no host permission for them. Which Al-Quran Cloud editions exist as whole surahs is a list that ships with the extension, in `shared/editions.json`.
 
 ### Hosts audio plays from
 
@@ -57,7 +58,7 @@ Removing the extension from `chrome://extensions` or `about:addons` deletes all 
 
 ## What the services receive
 
-Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses.
+Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses. GitHub gets that address and your IP address like any other host here, and nothing else.
 
 The services receive nothing from storage and no identifier created by the extension. The extension does not sign in to any service.
 
