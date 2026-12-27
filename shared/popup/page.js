@@ -139,6 +139,7 @@ export function fitPage(els) {
     return dhikr ? Math.round(dhikr.offsetHeight / parseFloat(getComputedStyle(dhikr).lineHeight)) : 0;
   };
   text.style.height = '';
+  text.style.setProperty('--bar', `${text.offsetWidth - text.clientWidth}px`);
   let step = 0;
   let lines = set(0);
   while (step < FITS - 1 && text.scrollHeight > text.clientHeight) lines = set(++step);
