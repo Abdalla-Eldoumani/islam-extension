@@ -8,7 +8,7 @@
 - The reminders open from the top of the page. The small reminder window looks like the page, and the notification has its lines in the same order.
 - The lists of surahs and reciters open whole, at the one you chose. Before, you saw only that one until you cleared it.
 - In Arabic, numbers have Arabic digits, and the reciters have their Arabic names, as Quran.com, MP3Quran and Al-Quran Cloud write them. You can type an interval in Arabic digits too.
-- The verses are set in Amiri Quran, with the sukoon a mushaf has. A pause sign stays with its word, and no line ends on the word for "no".
+- The verses are spelled as in the mushaf. They're Quran.com's Uthmani text now, copied word for word, where the old ones had the modern spelling. They're set in Amiri Quran with the sukoon a mushaf has, a pause sign stands over its word, and no line ends on the word for "no".
 - English and French are set in a cut of Gentium Book Plus. The fonts take 200 KB instead of 315.
 - The icon is a small book.
 - Chrome no longer asks for access to any website when you install the extension. The one list that needed it, which Al-Quran Cloud editions exist as whole surahs, now ships with the extension in `shared/editions.json`. The Firefox build dropped its host permissions too.
