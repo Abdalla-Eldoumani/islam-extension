@@ -43,4 +43,4 @@ After pulling changes, run `npm run sync`, then press the reload button on the e
 
 ## Checking the install
 
-Click the toolbar icon. The popup opens with three sections: Qur'an, Hadith and Dhikr. The first time, the reciter list takes a few seconds while the three catalogues load; after that it is cached for six hours.
+Click the toolbar icon. The popup opens on a dhikr the first time, and on a hadith the next. Press the line at its foot to choose a surah and a reciter. The first time, the reciter list takes a few seconds while the three catalogues load; after that it is cached for six hours.
