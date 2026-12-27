@@ -1,20 +1,22 @@
 # Qur'an & Sunnah Companion
 
-A browser extension that plays the Qur'an, shows you a hadith from Sahih al-Bukhari or Sahih Muslim each time you open it, and reminds you to make dhikr.
+A browser extension that opens on a hadith from Sahih al-Bukhari or Sahih Muslim, or on a dhikr. It also plays the Qur'an and reminds you to make dhikr.
 
-<img src="docs/popup.png" width="620" alt="The popup in English and in Arabic, with Surah Al-Mulk playing and a hadith under the player">
+<img src="docs/popup.png" width="620" alt="The popup in English with a hadith while Surah Al-Mulk plays, and in Arabic with a dhikr">
 
 It's on the [Chrome Web Store](https://chromewebstore.google.com/detail/quran-sunnah-companion/okkohadnmodfaienacdlfaledjblcbka). There is a Firefox build in this repo too, which you load by hand.
 
 ## What it does
 
-Pick a surah and a reciter and press Play. The recitation keeps going after you close the popup, it can move on to the next surah by itself, and it stops on a sleep timer if you set one. The reciters come from three public lists, Quran.com, MP3Quran and Al-Quran Cloud, merged into one that you can search. There were 426 on 25 December 2026. Some of them recorded only part of the Qur'an, and the list says how many surahs those have.
+The popup is one page, as in a small book. Each time you open it you get another page, a hadith or a dhikr, with its source as a footnote. You can also turn the page yourself.
 
 The hadith is in the language of the popup, English, French or Arabic, with its collection and number linked to its page on sunnah.com. The text comes from the [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) dataset at one pinned commit, so it can't change under the extension. The English is Muhsin Khan's for al-Bukhari and Abdul Hamid Siddiqui's for Muslim. The dataset doesn't name who made the French, and the popup says so. When no hadith can be loaded, the popup shows the shahada from Sahih al-Bukhari 831, labelled as the shahada.
 
 There are 28 adhkar in Arabic, each with a transliteration, its meaning in English or French, and a link to the hadith or the verses it comes from. The Qur'anic ones use the exact verse text from the Quran.com API, with the Saheeh International translation in English and Muhammad Hamidullah's in French. The others copy the Arabic of the hadith they name. Their English is the wording on sunnah.com and their French the wording of the hadith-api dataset. Where neither has it, the line is my own, and the popup says "translated by this project".
 
-A hadith from outside al-Bukhari and Muslim shows how al-Albani graded it, and all of them are sahih or hasan. The line under the meaning quotes the virtue of the dhikr, or says when it's said, like "Between the two prostrations".
+A hadith from outside al-Bukhari and Muslim shows how al-Albani graded it, and all of them are sahih or hasan. Some have their virtue under the meaning, quoted from the hadith. When the hadith says at what moment the dhikr is said, like "Between the two prostrations", that stands above it.
+
+The line at the foot of the page is the player. Press it, pick a surah and a reciter, and press Play. The recitation keeps going after you close the popup, it can move on to the next surah by itself, and it stops on a sleep timer if you set one. The reciters come from three public lists, Quran.com, MP3Quran and Al-Quran Cloud, merged into one that you can search. There were 426 on 27 December 2026. Some of them recorded only part of the Qur'an, and the list says how many surahs those have.
 
 You can have a dhikr come up on its own, as a notification or in a small window. It comes every 15 minutes unless you pick another interval, and closes after a minute.
 
@@ -51,7 +53,7 @@ npm test
 
 ## License
 
-The code is under the [MIT](LICENSE) licence. The fonts (Amiri, Cormorant Garamond and Plus Jakarta Sans) are under the SIL Open Font License 1.1, and the licence texts are in `assets/fonts/` in each build. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
+The code is under the [MIT](LICENSE) licence. The fonts (Amiri, Amiri Quran and a cut of Gentium Book Plus) are under the SIL Open Font License 1.1, and the licence texts are in `assets/fonts/` in each build. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 All praise is due to Allah (SWT). Thanks to Quran.com, MP3Quran, Al-Quran Cloud and the Islamic Network, to the maintainers of the hadith-api dataset and sunnah.com, and to the reciters whose recitations make this possible.
 
