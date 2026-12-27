@@ -1,124 +1,64 @@
-/* Popup and reminder window. One ruled page: slate ink on a cool paper
-   ground with sage hairlines, sections separated by rules rather than cards. */
+/* A page of a pocket book, for the popup and the reminder window.
+   Two inks on white paper. Black prints every word, rule and icon. Red prints
+   what isn't the text: the footnote numbers, how far a recitation has come,
+   what is switched on, and corrections. */
 
+/* The files are in the package, so the text can wait for them and never
+   flashes in another font. */
 @font-face {
-  font-family: 'Cormorant Garamond';
-  src: url('../../assets/fonts/cormorant-garamond-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+  font-family: 'Companion Serif';
+  src: url('../../assets/fonts/companion-serif-400.woff2') format('woff2');
+  font-display: block;
 }
 @font-face {
-  font-family: 'Cormorant Garamond';
-  src: url('../../assets/fonts/cormorant-garamond-600.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Cormorant Garamond';
-  src: url('../../assets/fonts/cormorant-garamond-400-italic.woff2') format('woff2');
-  font-weight: 400;
+  font-family: 'Companion Serif';
+  src: url('../../assets/fonts/companion-serif-400-italic.woff2') format('woff2');
   font-style: italic;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('../../assets/fonts/plus-jakarta-sans-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('../../assets/fonts/plus-jakarta-sans-500.woff2') format('woff2');
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Plus Jakarta Sans';
-  src: url('../../assets/fonts/plus-jakarta-sans-600.woff2') format('woff2');
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
   font-family: 'Amiri';
   src: url('../../assets/fonts/amiri-400.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
+  font-display: block;
 }
 @font-face {
-  font-family: 'Amiri';
-  src: url('../../assets/fonts/amiri-700.woff2') format('woff2');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
+  font-family: 'Amiri Quran';
+  src: url('../../assets/fonts/amiri-quran-400.woff2') format('woff2');
+  font-display: block;
+  /* The metrics of Amiri, so a verse stands where any other dhikr does. */
+  ascent-override: 112.4%;
+  descent-override: 63.4%;
 }
 
 :root {
   color-scheme: light dark;
 
-  --surface-base: #EFF2F0;
-  --surface-raised: #F7F9F7;
+  --paper: #FDFDFC;
+  --ink: #171513; /* 17.9:1 on the paper */
+  --red: #B0121B; /* 7:1 */
 
-  --ink-primary: #1B2528;
-  --ink-secondary: #36444A;
-  --ink-tertiary: #566368;
+  --hairline: color-mix(in srgb, var(--ink) 24%, var(--paper));
+  --hint: color-mix(in srgb, var(--ink) 68%, var(--paper)); /* 6:1 */
 
-  --sage: #668471;
-  --sage-deep: #3D6150;
+  --serif: 'Companion Serif', 'Amiri', serif;
+  --naskh: 'Amiri', 'Companion Serif', serif;
+  --quran: 'Amiri Quran', 'Amiri', serif;
 
-  --rule-hairline: rgba(61, 97, 80, 0.34);
-  --rule-soft: rgba(27, 37, 40, 0.2);
-  /* Field underlines mark where to type, so they keep 3:1 against the page. */
-  --rule-field: rgba(27, 37, 40, 0.52);
-  --wash: rgba(61, 97, 80, 0.08);
-
-  --status-negative: #A23A3A;
-
-  /* Text and focus colour for links, pressed toggles and focus rings, and the
-     fill behind the one primary control. */
-  --accent-ink: var(--sage-deep);
-  --accent-solid: var(--sage-deep);
-  --on-accent: var(--surface-raised);
-  --focus: var(--sage-deep);
-  --panel-shadow: 0 6px 20px rgba(27, 37, 40, 0.14);
-
-  /* Latin first so Latin glyphs never fall to a system serif; the Arabic
-     script falls through to Amiri. Arabic text sets Amiri first instead. */
-  --font-display: 'Cormorant Garamond', 'Amiri', serif;
-  --font-ui: 'Plus Jakarta Sans', 'Amiri', 'Helvetica Neue', Arial, sans-serif;
-  --font-arabic: 'Amiri', 'Plus Jakarta Sans', serif;
-
-  --page-width: 360px;
-  --gutter: 20px;
+  /* A6, the size of a pocket book: 105 by 148 mm. */
+  --page-width: 397px;
+  --page-height: 559px;
+  /* As in a book, the margin is wider on the side where the thumb goes. */
+  --spine: 36px;
+  --thumb: 50px;
+  --head: 56px;
+  --line: 52px;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --surface-base: #12171A;
-    --surface-raised: #1A2124;
-
-    --ink-primary: #E8EDEA;
-    --ink-secondary: #BCC8C2;
-    --ink-tertiary: #93A19B;
-
-    --sage: #8DB19B;
-    --sage-deep: #9CC2AB;
-
-    --rule-hairline: rgba(141, 177, 155, 0.34);
-    --rule-soft: rgba(232, 237, 234, 0.2);
-    --rule-field: rgba(232, 237, 234, 0.5);
-    --wash: rgba(141, 177, 155, 0.1);
-
-    --status-negative: #E07A7A;
-
-    --accent-solid: var(--sage);
-    --on-accent: var(--surface-base);
-    --panel-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
+    --paper: #2A2A29;
+    --ink: #E6E3DC; /* 11.2:1 */
+    --red: #EF8A80; /* 5.9:1 */
   }
 }
 
@@ -136,550 +76,427 @@ ul {
   margin: 0;
 }
 
+/* Without this the browser gives body's overflow to the window. */
+html {
+  overflow: hidden;
+}
+
 body {
-  background: var(--surface-base);
-  color: var(--ink-primary);
-  font-family: var(--font-ui);
-  font-size: 16px;
-  line-height: 1.5;
+  background: var(--paper);
 }
 
-html[dir="rtl"] body {
-  font-family: var(--font-arabic);
-  font-size: 17px;
-  line-height: 1.7;
-}
-
-.sprite {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
+/* The language is read from storage first, so no page opens in the wrong one. */
+body:not([data-ready]) > * {
+  visibility: hidden;
 }
 
 [hidden] {
   display: none !important;
 }
 
+.sprite,
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 :focus-visible {
-  outline: 2px solid var(--focus);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
 }
 
-/* ---- page ---------------------------------------------------------- */
+::selection {
+  background: color-mix(in srgb, var(--ink) 18%, var(--paper));
+}
 
-.page {
+/* ---- the page ------------------------------------------------------- */
+
+.book {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) var(--line);
+  position: relative;
   width: var(--page-width);
-  max-width: 100%;
-  margin-inline: auto;
-  padding: 14px var(--gutter) 20px;
+  height: var(--page-height);
+  /* The closed sheets lie outside the page. Nothing may scroll to them. */
+  overflow: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font: 15px/1.4 var(--serif);
+  font-synthesis: none;
+  font-variant-numeric: lining-nums;
 }
 
-.masthead__row {
+.book:lang(ar) {
+  font: 18px/1.5 var(--naskh);
+}
+
+/* When the browser cuts the popup short, at a zoom above 100%, the page is as
+   tall as what's left. A popup starts out as a window of a few pixels, which
+   has to be left alone or it never grows. */
+@media (min-width: 300px) and (min-height: 200px) {
+  .book {
+    height: 100vh;
+  }
+}
+
+/* On a phone the popup is a tab of its own, as wide as the screen. */
+@media (min-width: 300px) and (max-width: 396px), (min-width: 420px) {
+  .book {
+    width: 100vw;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+}
+
+@media (min-width: 300px) and (max-width: 360px) {
+  .book {
+    --spine: 32px;
+    --thumb: 32px;
+  }
+}
+
+.head {
+  position: relative;
+  z-index: 2;
+  background: var(--paper);
   display: flex;
   align-items: center;
+  gap: 18px;
+  height: var(--head);
+  padding-block-start: 10px;
+  padding-inline: var(--spine) var(--thumb);
+}
+
+.head__title {
+  flex: 1;
+  font: inherit;
+}
+
+.turn {
+  display: flex;
   justify-content: space-between;
-  gap: 12px;
+  margin-block-start: 6px;
+  padding-inline: var(--spine) var(--thumb);
 }
-
-.masthead__title {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.2;
-  color: var(--ink-primary);
-  text-wrap: balance;
-}
-
-.language-select {
-  min-height: 44px;
-  padding-inline: 4px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-secondary);
-  font: 500 14px/1 var(--font-ui);
-  cursor: pointer;
-}
-
-.ornament {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-block: 6px 2px;
-  color: var(--sage);
-}
-
-.ornament::before,
-.ornament::after {
-  content: '';
-  flex: 1 1 auto;
-  border-block-start: 1px solid var(--rule-hairline);
-}
-
-.ornament__rosette {
-  flex: none;
-}
-
-/* ---- leaves (sections) --------------------------------------------- */
 
 .leaf {
-  padding-block: 18px;
-}
-
-.leaf + .leaf {
-  border-block-start: 1px solid var(--rule-hairline);
-}
-
-.leaf__title {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.2;
-  margin-block-end: 12px;
-}
-
-.leaf__note {
-  margin-block: -8px 12px;
-  font-size: 13px;
-  color: var(--ink-tertiary);
-}
-
-/* ---- fields --------------------------------------------------------- */
-
-.field {
-  margin-block-end: 12px;
-}
-
-/* The leaf's own padding closes the section; a last field adds no second gap. */
-.leaf > .field:last-child {
-  margin-block-end: 0;
-}
-
-.field__label {
-  display: block;
-  margin-block-end: 2px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--ink-tertiary);
-}
-
-.field__input,
-.field__select {
-  width: 100%;
-  min-height: 44px;
-  padding: 8px 0;
-  border: 0;
-  border-block-end: 1px solid var(--rule-field);
-  border-radius: 0;
-  background: transparent;
-  color: var(--ink-primary);
-  font: inherit;
-  font-size: 16px;
-}
-
-.field__input::placeholder {
-  color: var(--ink-tertiary);
-}
-
-.field__input:focus-visible,
-.field__select:focus-visible {
-  outline-offset: 0;
-  border-block-end-color: var(--focus);
-}
-
-.field__input[aria-invalid="true"] {
-  border-block-end-color: var(--status-negative);
-}
-
-.field--inline {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.field--inline .field__label {
-  margin: 0;
-}
-
-.field--inline .field__select,
-.field--inline .field__input {
-  width: auto;
-  min-width: 9rem;
-  text-align: end;
-}
-
-/* A select already shows its chevron; an underline would float. */
-.field--inline .field__select {
-  min-width: 0;
-  border-block-end-color: transparent;
-  cursor: pointer;
-}
-
-.field__input--number {
-  min-width: 5.5rem;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ---- buttons -------------------------------------------------------- */
-
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 20px;
-  margin-block: 6px 4px;
-}
-
-.actions--center {
-  justify-content: center;
-}
-
-.action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--ink-primary);
-  font: 500 15px/1.2 var(--font-ui);
-  cursor: pointer;
-  transition: color 120ms ease-out;
-}
-
-html[dir="rtl"] .action {
-  font-family: var(--font-arabic);
-  font-size: 16px;
-}
-
-.action:hover:not(:disabled) {
-  color: var(--accent-ink);
-}
-
-.action:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.action__icon {
-  flex: none;
-}
-
-/* "Next" points the way the text reads. */
-html[dir="rtl"] .action__icon--forward {
-  transform: scaleX(-1);
-}
-
-.action__ring {
-  display: inline-grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--accent-solid);
-  color: var(--on-accent);
-  transition: background-color 120ms ease-out;
-}
-
-.action--primary:hover:not(:disabled) .action__ring {
-  background: var(--ink-primary);
-}
-
-/* Toggle mark: an open ring that fills when the toggle is on. */
-.toggle-mark {
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.2;
-}
-
-.toggle-mark__dot {
-  fill: var(--accent-ink);
-  stroke: none;
-  opacity: 0;
-  transition: opacity 120ms ease-out;
-}
-
-.action[aria-pressed="true"] {
-  color: var(--accent-ink);
-}
-
-.action[aria-pressed="true"] .toggle-mark__dot {
-  opacity: 1;
-}
-
-.action--compact {
-  font-size: 14px;
-  color: var(--ink-secondary);
-}
-
-.link-button {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--accent-ink);
-  font: 500 14px/1.2 var(--font-ui);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-/* ---- surah hero ----------------------------------------------------- */
-
-.surah-hero {
-  margin-block: 2px 8px;
-  padding-block: 14px 12px;
-  border-block: 1px solid var(--rule-hairline);
-  background: var(--wash);
-  text-align: center;
-}
-
-.surah-hero__arabic {
-  font-family: var(--font-arabic);
-  font-size: 44px;
-  line-height: 1.5;
-  color: var(--ink-primary);
-}
-
-.surah-hero__caption {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.3;
-  color: var(--ink-secondary);
-}
-
-/* The display face draws 1 like a capital I, so 112 read as II2. */
-.surah-hero__number {
-  margin-inline-end: 6px;
-  font-family: var(--font-ui);
-  font-size: 15px;
-}
-
-/* ---- playback ------------------------------------------------------- */
-
-.playing-banner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-block: 4px 0;
-  padding-block: 2px;
-  border-block: 1px solid var(--rule-hairline);
-  font-size: 14px;
-  color: var(--ink-secondary);
-}
-
-.progress {
-  margin-block: 0 2px;
-}
-
-.progress__bar {
-  width: 100%;
-  min-height: 44px;
-  margin: 0;
-  accent-color: var(--accent-solid);
-  cursor: pointer;
-}
-
-.progress__times {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-tertiary);
-}
-
-.status {
-  min-height: 1.5em;
-  font-size: 14px;
-  color: var(--ink-secondary);
-}
-
-.status:empty {
+  position: relative;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
   min-height: 0;
 }
 
-.status--error {
-  color: var(--status-negative);
+/* The page that is being turned, over the next one. */
+.turning {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: var(--paper);
+  border-inline-end: 1px solid var(--hairline);
+  transform-origin: left;
 }
 
-/* ---- hadith --------------------------------------------------------- */
+.turning:dir(rtl) {
+  transform-origin: right;
+}
 
-.hadith__narrator {
-  margin-block-end: 4px;
-  font-family: var(--font-display);
+.text {
+  position: relative;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  margin-block: 6px 14px;
+  /* Room for the pause sign over the first line of a verse. */
+  padding-block-start: 10px;
+  padding-inline: var(--spine) var(--thumb);
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
+}
+
+.text:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---- the text ------------------------------------------------------- */
+
+/* The text is set at the first of these sizes that fits its page, so a short
+   one is large. page.js measures and picks the step. The marks of Arabic reach
+   1.3 of its size above the line and 0.8 below, so its lines are 2.2 apart. */
+.text { --hadith: 26px; --hadith-line: 38px; --arabic: 58px; --arabic-line: 126px; --latin: 17px; --latin-line: 27px; }
+.text[data-fit='1'] { --hadith: 23px; --hadith-line: 34px; --arabic: 50px; --arabic-line: 109px; }
+.text[data-fit='2'] { --hadith: 21px; --hadith-line: 32px; --arabic: 44px; --arabic-line: 96px; }
+.text[data-fit='3'] { --hadith: 19px; --hadith-line: 30px; --arabic: 38px; --arabic-line: 83px; }
+.text[data-fit='4'] { --hadith: 18px; --hadith-line: 28px; --arabic: 33px; --arabic-line: 72px; }
+.text[data-fit='5'] { --hadith: 17px; --hadith-line: 27px; --arabic: 28px; --arabic-line: 61px; --latin: 16px; --latin-line: 25px; }
+
+.text:lang(ar) { --hadith: 32px; --hadith-line: 70px; }
+.text[data-fit='1']:lang(ar) { --hadith: 30px; --hadith-line: 65px; }
+.text[data-fit='2']:lang(ar) { --hadith: 28px; --hadith-line: 61px; }
+.text[data-fit='3']:lang(ar) { --hadith: 26px; --hadith-line: 57px; }
+.text[data-fit='4']:lang(ar) { --hadith: 24px; --hadith-line: 53px; }
+.text[data-fit='5']:lang(ar) { --hadith: 23px; --hadith-line: 51px; }
+
+.line-hadith {
+  font-size: var(--hadith);
+  line-height: var(--hadith-line);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+}
+
+.line-hadith:lang(ar) {
+  font-family: var(--naskh);
+}
+
+.line-dhikr,
+.line-verse {
+  font-family: var(--naskh);
+  font-size: var(--arabic);
+  line-height: var(--arabic-line);
+  text-wrap: balance;
+}
+
+/* The pause signs of a verse stand higher than any vowel. */
+.line-verse {
+  font-family: var(--quran);
+  line-height: calc(var(--arabic-line) + 4px);
+}
+
+.line-narrator,
+.line-moment,
+.line-translit,
+.line-meaning {
+  font-size: var(--latin);
+  line-height: var(--latin-line);
+  text-wrap: pretty;
+}
+
+.line-narrator,
+.line-translit {
   font-style: italic;
-  font-size: 18px;
-  line-height: 1.35;
-  color: var(--ink-secondary);
 }
 
-.hadith__narrator:lang(ar) {
-  font-family: var(--font-arabic);
-  font-style: normal;
-  font-size: 18px;
+.line-narrator {
+  margin-block-end: 4px;
 }
 
-.hadith__text {
-  font-size: 16px;
-  line-height: 1.65;
-  color: var(--ink-primary);
-  overflow-wrap: anywhere;
+.line-moment {
+  margin-block-end: 6px;
 }
 
-.hadith__text:lang(ar) {
-  font-family: var(--font-arabic);
+.line-translit {
+  margin-block-start: 12px;
+  /* Even lines tend to break where the phrase does. */
+  text-wrap: balance;
+}
+
+.line-meaning {
+  margin-block-start: 6px;
+}
+
+.line-virtue,
+.line-notice {
+  margin-block-start: 14px;
+  font-size: calc(var(--latin) - 2px);
+  line-height: calc(var(--latin-line) - 4px);
+  text-wrap: pretty;
+}
+
+.line-virtue:lang(ar),
+.line-moment:lang(ar) {
+  font-family: var(--naskh);
+  font-size: 22px;
+  line-height: 46px;
+}
+
+/* An opening quotation mark hangs in the margin, so the letters line up. */
+.hangs {
+  text-indent: -0.4em;
+}
+
+.glued {
+  white-space: nowrap;
+}
+
+.mark {
+  color: var(--red);
+  font-family: var(--serif);
+  font-size: max(12px, 0.62em);
+  line-height: 0;
+  vertical-align: 0.5em;
+}
+
+.mark:lang(ar) {
+  font-family: var(--naskh);
+  font-size: max(15px, 0.6em);
+}
+
+.line-dhikr > .mark,
+.line-verse > .mark {
   font-size: 19px;
-  line-height: 1.95;
+  vertical-align: 0.6em;
 }
 
-.source {
-  margin-block-start: 8px;
+/* ---- the footnotes --------------------------------------------------- */
+
+.notes {
+  padding-inline: var(--spine) var(--thumb);
   font-size: 13px;
-  color: var(--ink-tertiary);
+  line-height: 18px;
 }
 
-.source a {
-  /* Padding grows the touch target to 44 px; the negative margin keeps the
-     line where it was. */
-  display: inline-block;
-  padding-block: 13px;
-  margin-block: -13px;
-  color: var(--accent-ink);
-  text-decoration: underline;
+/* The short rule says that the text ends here. While there is more of it
+   below, the rule runs the full width. */
+.notes::before {
+  content: '';
+  display: block;
+  width: 100%;
+  margin-block-end: 9px;
+  border-block-start: 1px solid var(--ink);
+  transform: scaleX(0.28);
+  transform-origin: left;
+}
+
+.notes:dir(rtl)::before {
+  transform-origin: right;
+}
+
+[data-more] > .notes::before {
+  transform: none;
+}
+
+.note {
+  position: relative;
+  text-wrap: balance;
+}
+
+.note + .note {
+  margin-block-start: 3px;
+}
+
+/* The numbers hang in the margin, so the notes line up with the text. */
+.note > .mark {
+  position: absolute;
+  inset-inline-start: -14px;
+  font-size: 13px;
+  line-height: inherit;
+}
+
+.notes:lang(ar) {
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.notes:lang(ar) .mark {
+  inset-inline-start: -28px;
+  font-size: 16px;
+}
+
+a {
+  white-space: nowrap;
+  color: inherit;
+  text-decoration-line: underline;
   text-decoration-thickness: 1px;
+  text-decoration-color: var(--hairline);
   text-underline-offset: 3px;
 }
 
-/* ---- dhikr ---------------------------------------------------------- */
-
-.leaf--dhikr {
-  text-align: center;
+a:hover {
+  text-decoration-color: currentColor;
 }
 
-.leaf--dhikr .leaf__title {
-  text-align: start;
+a:focus-visible {
+  outline-offset: 1px;
 }
 
-.dhikr__arabic {
-  font-family: var(--font-arabic);
-  font-size: 26px;
-  line-height: 1.85;
-  color: var(--ink-primary);
-}
+/* ---- controls -------------------------------------------------------- */
 
-/* The size steps down with the length of the text; see sizeTier in dhikr-view.js. */
-.dhikr__arabic[data-size="s"] {
-  font-size: 32px;
-  line-height: 1.7;
-}
-
-.dhikr__arabic[data-size="l"] {
-  font-size: 23px;
-}
-
-.dhikr__arabic[data-size="xl"] {
-  font-size: 21px;
-  line-height: 2;
-}
-
-.dhikr__translit {
-  margin-block-start: 6px;
-  font-family: var(--font-display);
-  font-style: italic;
-  font-size: 18px;
-  line-height: 1.4;
-  color: var(--ink-secondary);
-}
-
-.dhikr__meaning {
-  margin-block-start: 6px;
-  font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.55;
-}
-
-.dhikr__virtue {
-  margin: 12px auto 0;
-  max-width: 30em;
-  font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--ink-secondary);
-}
-
-.dhikr__virtue:lang(ar) {
-  font-family: var(--font-arabic);
-  font-size: 17px;
-  line-height: 1.85;
-}
-
-.leaf--dhikr .source {
-  margin-block-start: 6px;
-}
-
-/* ---- reminder settings ---------------------------------------------- */
-
-.reminder-settings {
-  margin-block-start: 10px;
-  padding-block-start: 6px;
-  border-block-start: 1px solid var(--rule-hairline);
-  text-align: start;
-}
-
-.reminder-settings .field {
-  margin-block: 6px;
-}
-
-.presets {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px;
-}
-
-.preset {
-  flex: 1;
-  min-height: 44px;
+button,
+input,
+select {
+  margin: 0;
+  padding: 0;
   border: 0;
-  border-block-end: 1px solid transparent;
+  border-radius: 0;
   background: none;
-  color: var(--ink-secondary);
-  font: 500 14px/1 var(--font-ui);
+  color: inherit;
+  font: inherit;
+}
+
+button,
+select {
   cursor: pointer;
 }
 
-.preset:hover {
-  color: var(--accent-ink);
+button:disabled {
+  cursor: default;
+  opacity: 0.4;
 }
 
-.preset[aria-pressed="true"] {
-  color: var(--accent-ink);
-  border-block-end-color: var(--accent-ink);
+/* These take a click 44px high and a little to the sides, and their focus ring
+   lies closer round the word. */
+.word,
+.preset,
+.switch,
+.pick select {
+  min-height: 44px;
+  margin-inline: -8px;
+  padding-inline: 8px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-  }
+.word:focus-visible,
+.preset:focus-visible,
+.switch:focus-visible,
+.pick select:focus-visible {
+  outline-offset: -6px;
+}
+
+.word {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.word:hover,
+.pick select:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.pick {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pick select {
+  padding-inline-end: 24px;
+  appearance: none;
+  field-sizing: content;
+}
+
+.pick option {
+  background: var(--paper);
+}
+
+.pick .chevron {
+  position: absolute;
+  inset-inline-end: 0;
+  pointer-events: none;
+}
+
+.chevron {
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  transform: scaleY(-1);
+}
+
+.word[aria-expanded='true'] .chevron {
+  transform: none;
 }
