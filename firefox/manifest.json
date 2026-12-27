@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Qur'an & Sunnah Companion",
-  "version": "2.2.1",
-  "description": "Qur'an recitation, a hadith from Sahih al-Bukhari or Sahih Muslim each time you open it, and reminders to make dhikr.",
+  "version": "2.3.0",
+  "description": "Opens on a hadith from Sahih al-Bukhari or Sahih Muslim, or on a dhikr. Plays the Qur'an, and reminds you to make dhikr.",
   "permissions": [
     "storage",
     "alarms",
