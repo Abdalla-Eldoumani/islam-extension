@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { englishTranslator, truncateHadith, isSafeHadithText, sunnahNumber, isUsableHadith, splitNarrator, splitArabicRuns } from '../shared/hadith.js';
+import { readFile } from 'node:fs/promises';
+import { englishTranslator, fetchRandomHadith, truncateHadith, isSafeHadithText, sunnahNumber, isUsableHadith, splitNarrator, splitArabicRuns } from '../shared/hadith.js';
 
 // Religious-content test discipline: every fixture here is synthetic
 // non-religious filler. No real hadith wording is reproduced. The helpers
@@ -167,4 +168,48 @@ test('splitArabicRuns treats a presentation-form ligature as an Arabic run and p
   ]);
   assert.deepEqual(splitArabicRuns('plain synthetic text'), [{ text: 'plain synthetic text', arabic: false }]);
   assert.deepEqual(splitArabicRuns(''), []);
+});
+
+// Answers every request the way the given function says, and keeps the addresses.
+function mockFetch(t, answer) {
+  const asked = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    asked.push(new URL(url));
+    return answer(new URL(url));
+  });
+  return asked;
+}
+
+const entry = { ok: true, json: async () => ({ hadiths: [{ hadithnumber: 7, arabicnumber: 7, text: 'synthetic filler' }] }) };
+
+test('a hadith comes from GitHub with one request', async (t) => {
+  const asked = mockFetch(t, () => entry);
+  assert.equal((await fetchRandomHadith('fr')).text, 'synthetic filler');
+  assert.deepEqual(asked.map((url) => url.hostname), ['raw.githubusercontent.com']);
+});
+
+test('when GitHub has no answer the same file comes from jsDelivr', async (t) => {
+  for (const refuse of [() => ({ ok: false, status: 429 }), () => { throw new TypeError('Failed to fetch'); }]) {
+    const asked = mockFetch(t, (url) => (url.hostname === 'raw.githubusercontent.com' ? refuse() : entry));
+    assert.equal((await fetchRandomHadith('ar')).text, 'synthetic filler');
+    const [github, jsdelivr] = asked;
+    assert.equal(jsdelivr.hostname, 'cdn.jsdelivr.net');
+    assert.equal(jsdelivr.pathname.split('/editions/')[1], github.pathname.split('/editions/')[1]);
+    const commit = /[0-9a-f]{40}/;
+    assert.equal(jsdelivr.pathname.match(commit)[0], github.pathname.match(commit)[0]);
+    t.mock.restoreAll();
+  }
+});
+
+test('both builds may read from every hadith host', async (t) => {
+  const asked = mockFetch(t, () => ({ ok: false, status: 403 }));
+  assert.equal(await fetchRandomHadith('en'), null);
+  const hosts = new Set(asked.map((url) => url.origin));
+  assert.equal(hosts.size, 2);
+  for (const build of ['chrome', 'firefox']) {
+    const manifest = JSON.parse(await readFile(new URL(`../${build}/manifest.json`, import.meta.url), 'utf8'));
+    const policy = manifest.content_security_policy.extension_pages ?? manifest.content_security_policy;
+    const allowed = policy.split(';').find((rule) => rule.trim().startsWith('connect-src')).split(' ');
+    for (const host of hosts) assert.ok(allowed.includes(host), `${build}: ${host}`);
+  }
 });
