@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import { brotliDecompressSync } from 'node:zlib';
 import { dhikrCollection, SHAHADA } from '../shared/dhikr.js';
 import { I18N } from '../shared/i18n.js';
 
-// Reads which characters a WOFF2 file can draw, from its cmap table. A browser
-// takes a missing one from another font without a word, and in Arabic text a
-// bracket from another font can come out turned around.
-function charactersOf(file) {
+// Reads which characters a WOFF2 file can draw and with which glyph, from its
+// cmap table. A browser takes a missing one from another font without a word,
+// and in Arabic text a bracket from another font can come out turned around.
+function glyphsOf(file) {
   let at = 48;
   const base128 = () => {
     let value = 0;
@@ -30,7 +30,7 @@ function charactersOf(file) {
     end += transformed ? base128() : length;
   }
   const cmap = brotliDecompressSync(file.subarray(at, at + file.readUInt32BE(20))).subarray(cmapAt);
-  const characters = new Set();
+  const glyphs = new Map();
   for (let i = 0; i < cmap.readUInt16BE(2); i++) {
     const table = cmap.subarray(cmap.readUInt32BE(8 + i * 8));
     if (table.readUInt16BE(0) !== 4) continue;
@@ -42,25 +42,54 @@ function charactersOf(file) {
       const offsetAt = 16 + (segments * 3 + s) * 2;
       const offset = table.readUInt16BE(offsetAt);
       for (let c = first; c <= last && c < 0xffff; c++) {
-        const glyph = offset ? table.readUInt16BE(offsetAt + offset + (c - first) * 2) : c;
-        if (glyph && (glyph + delta) & 0xffff) characters.add(String.fromCharCode(c));
+        const at = offset ? table.readUInt16BE(offsetAt + offset + (c - first) * 2) : c;
+        if (at && (at + delta) & 0xffff) glyphs.set(String.fromCharCode(c), (at + delta) & 0xffff);
       }
     }
   }
-  return characters;
+  return glyphs;
 }
 
-const missing = (characters, text) => [...new Set(text)].filter((c) => !characters.has(c));
+const missing = (glyphs, text) => [...new Set(text)].filter((c) => !glyphs.has(c));
+const texts = (...parts) => parts.flat(3).filter((part) => typeof part === 'string').join('');
+const folder = (build) => new URL(`../${build}/assets/fonts/`, import.meta.url);
 
 for (const build of ['chrome', 'firefox']) {
-  for (const weight of [400, 700]) {
-    test(`${build}: Amiri ${weight} draws Arabic text with its punctuation`, async () => {
-      const amiri = charactersOf(await readFile(new URL(`../${build}/assets/fonts/amiri-${weight}.woff2`, import.meta.url)));
-      assert.deepEqual(missing(amiri, '()[]{}«»".:*-–…،؛؟'), []);
-      const adhkar = dhikrCollection.flatMap((d) => [d.arabic, d.virtue?.ar ?? '', d.when?.ar ?? '']);
-      assert.deepEqual(missing(amiri, [...adhkar, SHAHADA.ar].join('')), []);
-      const labels = Object.values(I18N.ar).join('').replace(/[\w{}'-]/g, '');
-      assert.deepEqual(missing(amiri, labels), []);
+  const font = async (name) => glyphsOf(await readFile(new URL(`${name}.woff2`, folder(build))));
+
+  test(`${build}: Amiri draws Arabic text with its punctuation and digits`, async () => {
+    const amiri = await font('amiri-400');
+    assert.deepEqual(missing(amiri, '()[]{}«»".:*-–…،؛؟٠١٢٣٤٥٦٧٨٩\u00a0'), []);
+    assert.deepEqual(missing(amiri, texts(dhikrCollection.map((d) => [d.arabic, d.virtue?.ar, d.when?.ar]), SHAHADA.ar)), []);
+    const labels = texts(Object.values(I18N.ar)).replace(/[\w{}'-]/g, '');
+    assert.deepEqual(missing(amiri, labels), []);
+  });
+
+  test(`${build}: Amiri Quran draws every verse, with the sukoon of the mushaf`, async () => {
+    const quran = await font('amiri-quran-400');
+    assert.deepEqual(missing(quran, texts(dhikrCollection.filter((d) => d.source.quran).map((d) => d.arabic))), []);
+    // In a mushaf the small circle marks a letter that isn't read.
+    assert.equal(quran.get('\u0652'), quran.get('\u06e1'));
+    assert.notEqual(quran.get('\u0652'), quran.get('\u06df'));
+  });
+
+  for (const cut of ['400', '400-italic']) {
+    test(`${build}: Companion Serif ${cut} draws the English and the French`, async () => {
+      const serif = await font(`companion-serif-${cut}`);
+      const adhkar = dhikrCollection.map((d) => [
+        d.transliteration, d.english, d.french, d.virtue?.en, d.virtue?.fr, d.when?.en, d.when?.fr
+      ]);
+      const latin = texts(adhkar, SHAHADA.en, SHAHADA.fr, Object.values(I18N.en), Object.values(I18N.fr));
+      // The honorific ﷺ is one Arabic sign and comes from Amiri.
+      assert.deepEqual(missing(serif, latin.replaceAll('\ufdfa', '')), []);
     });
   }
+
+  test(`${build}: every font in the package is used and has its licence`, async () => {
+    const css = await readFile(new URL('../shared/popup/styles.css', import.meta.url), 'utf8');
+    const used = [...css.matchAll(/assets\/fonts\/([\w-]+\.woff2)/g)].map((match) => match[1]);
+    const files = await readdir(folder(build));
+    assert.deepEqual(files.filter((file) => file.endsWith('.woff2')).sort(), used.sort());
+    assert.deepEqual(files.filter((file) => file.endsWith('.txt')).sort(), ['OFL-Amiri.txt', 'OFL-GentiumBookPlus.txt']);
+  });
 }
