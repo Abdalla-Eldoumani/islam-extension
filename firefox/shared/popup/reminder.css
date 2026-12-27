@@ -1,39 +1,16 @@
-/* The reminder window: one dhikr on the same ruled page as the popup. */
+/* The reminder window: a page of the same book at B7, 88 by 125 mm. It has no
+   player's line and nothing to turn, and it follows the size of its window. */
 
-.reminder__page {
-  display: flex;
-  flex-direction: column;
-  width: auto;
-  max-width: 440px;
-  min-height: 100vh;
-  padding-block: 8px 16px;
+.reminder {
+  --spine: 30px;
+  --thumb: 40px;
+
+  grid-template-rows: auto minmax(0, 1fr);
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
 }
 
-/* A long dua scrolls in the small window, so Close stays in reach. */
-.reminder__header {
-  position: sticky;
-  inset-block-start: 0;
-  z-index: 1;
-  background: var(--surface-base);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-block-end: 1px solid var(--rule-hairline);
-}
-
-.reminder__title {
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-/* The dhikr sits in the middle of whatever height the window has. */
-.reminder .leaf--dhikr {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  justify-content: center;
-  padding-block: 20px;
+.reminder .leaf {
+  padding-block-end: 24px;
 }
