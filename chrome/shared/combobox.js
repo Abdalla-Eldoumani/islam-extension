@@ -1,7 +1,9 @@
-// Parchment-styled combobox controller. Owns open/close, filter, keyboard nav,
-// ARIA, and outside-click handling. Does not own data: callers supply options
+// The surah and reciter pickers. Owns open/close, filter, keyboard nav, ARIA,
+// and outside-click handling. Does not own data: callers supply options
 // via getOptions(). Religious-content rule: labels are rendered as-is via
 // textContent; the filter normalises a comparison key only, never the display.
+
+import { plainDigits } from './i18n.js';
 
 const ARABIC_RANGE = /[؀-ۿݐ-ݿﭐ-﷿ﹰ-﻿]/;
 const ARABIC_TASHKEEL = /[ً-ْٰ]/g;
@@ -26,7 +28,7 @@ function ensureOutsideClickListener() {
 
 function normaliseForCompare(s) {
   if (!s) return '';
-  return s
+  return plainDigits(s)
     .normalize('NFKD')
     .replace(/[̀-ͯ]/g, '')
     .replace(ARABIC_TASHKEEL, '')
@@ -50,6 +52,7 @@ function matchesQuery(option, normQuery) {
   if (!normQuery) return true;
   if (normaliseForCompare(option.label).includes(normQuery)) return true;
   if (option.secondary && normaliseForCompare(option.secondary).includes(normQuery)) return true;
+  if (option.also && normaliseForCompare(option.also).includes(normQuery)) return true;
   if (option.id && normaliseForCompare(String(option.id)).includes(normQuery)) return true;
   return false;
 }
@@ -72,13 +75,15 @@ export function createCombobox({ inputEl, panelEl, getOptions, onSelect, onClear
   let highlightedIndex = -1;
   let filtered = [];
   let selectedId = null;
+  // The whole list opens, with the choice in view. Only typing narrows it.
+  let typed = false;
 
   function optionElementId(id) {
     return `combobox-${instanceName}-option-${String(id).replace(/[^a-zA-Z0-9_-]/g, '_')}`;
   }
 
   function renderPanel() {
-    const query = normaliseForCompare(inputEl.value);
+    const query = typed ? normaliseForCompare(inputEl.value) : '';
     const all = getOptions() || [];
     filtered = all.filter((o) => matchesQuery(o, query));
 
@@ -95,16 +100,18 @@ export function createCombobox({ inputEl, panelEl, getOptions, onSelect, onClear
       // Unconditional: bidi-isolate every option so mixed Latin+Arabic names
       // shape and order correctly even when lang="ar" is not set.
       li.setAttribute('dir', 'auto');
-      const labelSpan = document.createElement('span');
-      labelSpan.className = 'combobox__option__label';
-      labelSpan.textContent = option.label;
-      li.appendChild(labelSpan);
-      if (option.secondary) {
-        const secondarySpan = document.createElement('span');
-        secondarySpan.className = 'combobox__option__secondary';
-        secondarySpan.textContent = option.secondary;
-        li.appendChild(secondarySpan);
-      }
+      const cell = (part, text) => {
+        const span = document.createElement('span');
+        span.className = `combobox__option__${part}`;
+        span.textContent = text;
+        // A Latin name in the Arabic list is set and read as Latin.
+        if (hasArabic(text)) span.lang = 'ar';
+        else if (panelEl.matches(':lang(ar)')) span.lang = 'en';
+        li.appendChild(span);
+      };
+      if (option.number) cell('number', String(option.number));
+      cell('label', option.name || option.label);
+      if (option.secondary) cell('secondary', option.secondary);
       const isSelected = option.id === selectedId;
       li.setAttribute('aria-selected', isSelected ? 'true' : 'false');
       if (index === highlightedIndex) {
@@ -131,14 +138,17 @@ export function createCombobox({ inputEl, panelEl, getOptions, onSelect, onClear
     inputEl.setAttribute('aria-expanded', 'true');
     openInstance = api;
     ensureOutsideClickListener();
+    // The arrows start from the choice, and the list opens three rows before it.
+    highlightedIndex = (getOptions() || []).findIndex((o) => o.id === selectedId);
     renderPanel();
-    scrollHighlightedIntoView();
+    if (highlightedIndex > 0) panelEl.scrollTop = panelEl.children[Math.max(0, highlightedIndex - 3)].offsetTop;
   }
 
   function close() {
     panelEl.hidden = true;
     inputEl.setAttribute('aria-expanded', 'false');
     highlightedIndex = -1;
+    typed = false;
     if (openInstance === api) openInstance = null;
   }
 
@@ -169,9 +179,12 @@ export function createCombobox({ inputEl, panelEl, getOptions, onSelect, onClear
   }
 
   function handleInput() {
-    highlightedIndex = filtered.length > 0 ? 0 : -1;
     if (panelEl.hidden) open();
-    else renderPanel();
+    typed = true;
+    selectedId = null;
+    highlightedIndex = 0;
+    renderPanel();
+    panelEl.scrollTop = 0;
   }
 
   function handleKeyDown(event) {
@@ -213,6 +226,7 @@ export function createCombobox({ inputEl, panelEl, getOptions, onSelect, onClear
   }
 
   function handleFocus() {
+    inputEl.select();
     if (panelEl.hidden) open();
   }
 
