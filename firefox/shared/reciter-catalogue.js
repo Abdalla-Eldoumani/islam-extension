@@ -3,9 +3,10 @@
 // provider is asked again at play time except Quran.com.
 
 import { browser } from './browser.js';
+import { translate } from './i18n.js';
 
-const QURAN_COM_RECITERS = 'https://api.quran.com/api/qdc/audio/reciters?locale=en';
-const MP3QURAN_RECITERS = 'https://www.mp3quran.net/api/_english.json';
+const QURAN_COM_RECITERS = 'https://api.quran.com/api/qdc/audio/reciters?locale=';
+const MP3QURAN_RECITERS = 'https://www.mp3quran.net/api/';
 const ALQURAN_CLOUD_EDITIONS = 'https://api.alquran.cloud/v1/edition/format/audio';
 // Edition to bitrate, written by scripts/update-editions.mjs.
 const EDITION_BITRATES = browser.runtime.getURL('shared/editions.json');
@@ -19,13 +20,25 @@ async function getJson(url) {
   return res.json();
 }
 
+// The same list with the names in Arabic, by id, for the Arabic interface. Its
+// absence costs only the names.
+async function arabicEntries(url, arabic) {
+  if (!arabic) return new Map();
+  const { reciters = [] } = await getJson(url).catch(() => ({}));
+  return new Map(reciters.map((r) => [r.id, r]));
+}
+
 // Quran.com's chapter-reciter list: these ids are the ones
 // /chapter_recitations/{id}/{surah} accepts.
-export async function fetchQuranComReciters() {
-  const { reciters } = await getJson(QURAN_COM_RECITERS);
+export async function fetchQuranComReciters(arabic) {
+  const [{ reciters }, inArabic] = await Promise.all([
+    getJson(`${QURAN_COM_RECITERS}en`),
+    arabicEntries(`${QURAN_COM_RECITERS}ar`, arabic)
+  ]);
   return reciters.map((r) => ({
     id: `qc:${r.id}`,
     reciter_name: r.translated_name?.name || r.name,
+    arabic_name: inArabic.get(r.id)?.translated_name?.name,
     style: r.style?.name || '',
     source: 'qurancom'
   }));
@@ -39,14 +52,19 @@ export function parseSurahList(value) {
   return numbers.length === 114 ? null : numbers;
 }
 
-export async function fetchMp3QuranReciters() {
-  const data = await getJson(MP3QURAN_RECITERS);
+export async function fetchMp3QuranReciters(arabic) {
+  const [data, inArabic] = await Promise.all([
+    getJson(`${MP3QURAN_RECITERS}_english.json`),
+    arabicEntries(`${MP3QURAN_RECITERS}_arabic.json`, arabic)
+  ]);
   return (data.reciters || [])
     .filter((r) => typeof r.Server === 'string' && r.Server.startsWith('https://'))
     .map((r) => ({
       id: `mp3:${r.id}`,
       reciter_name: r.name,
+      arabic_name: inArabic.get(r.id)?.name,
       style: r.rewaya || '',
+      arabic_style: inArabic.get(r.id)?.rewaya,
       source: 'mp3quran',
       server: r.Server.endsWith('/') ? r.Server : `${r.Server}/`,
       surahs: parseSurahList(r.suras)
@@ -66,17 +84,18 @@ export async function fetchAlquranCloudReciters() {
     .map((e) => ({
       id: `islamic:${e.identifier}`,
       reciter_name: e.englishName || e.identifier,
+      arabic_name: e.name,
       style: '',
       source: 'alquran-cloud',
       bitrate: bitrates[e.identifier]
     }));
 }
 
-export async function fetchReciters() {
+export async function fetchReciters(arabic) {
   // One failing provider must not empty the whole catalogue.
   const settled = await Promise.allSettled([
-    fetchQuranComReciters(),
-    fetchMp3QuranReciters(),
+    fetchQuranComReciters(arabic),
+    fetchMp3QuranReciters(arabic),
     fetchAlquranCloudReciters()
   ]);
   const deduped = new Map();
@@ -91,16 +110,33 @@ export async function fetchReciters() {
 // Shared by the popup and the background: a fresh cached copy when there is
 // one, otherwise a new fetch. An empty result is never cached. With
 // allowStale the background can resolve a reciter offline from an old copy.
-export async function loadReciters({ allowStale = false } = {}) {
+// arabic asks for the Arabic names too, which a copy made in English lacks.
+export async function loadReciters({ allowStale = false, arabic = false } = {}) {
   const { [CACHE_KEY]: cached } = await browser.storage.local.get(CACHE_KEY);
   const usable = Array.isArray(cached?.reciters) && cached.reciters.length > 0;
-  if (usable && (allowStale || Date.now() - cached.timestamp < CACHE_TTL_MS)) return cached.reciters;
-  const reciters = await fetchReciters();
+  const fresh = usable && Date.now() - cached.timestamp < CACHE_TTL_MS && (cached.arabic || !arabic);
+  if (fresh || (usable && allowStale)) return cached.reciters;
+  const reciters = await fetchReciters(arabic);
   if (reciters.length > 0) {
-    await browser.storage.local.set({ [CACHE_KEY]: { reciters, timestamp: Date.now() } });
+    await browser.storage.local.set({ [CACHE_KEY]: { reciters, arabic, timestamp: Date.now() } });
     return reciters;
   }
   return usable ? cached.reciters : [];
+}
+
+const STYLE_KEYS = {
+  Murattal: 'styleMurattal', Mujawwad: 'styleMujawwad', Muallim: 'styleMuallim', 'Kids repeat': 'styleKids'
+};
+
+// The name and the style in the language of the interface, from the providers'
+// own lists. Quran.com gives its four styles only in English.
+export function reciterName(reciter, lang) {
+  return (lang === 'ar' && reciter.arabic_name) || reciter.reciter_name;
+}
+
+export function reciterStyle(reciter, lang) {
+  if (STYLE_KEYS[reciter.style]) return translate(lang, STYLE_KEYS[reciter.style]);
+  return (lang === 'ar' && reciter.arabic_style) || reciter.style;
 }
 
 export function findReciter(reciters, key) {
