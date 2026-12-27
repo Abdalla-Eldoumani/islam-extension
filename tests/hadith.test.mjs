@@ -1,70 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { englishTranslator, fetchRandomHadith, truncateHadith, isSafeHadithText, sunnahNumber, isUsableHadith, splitNarrator, splitArabicRuns } from '../shared/hadith.js';
+import {
+  englishTranslator, fetchRandomHadith, isSafeHadithText, isUsableHadith, splitArabic, splitArabicRuns, splitLatin,
+  splitNarrator, sunnahNumber
+} from '../shared/hadith.js';
 
 // Religious-content test discipline: every fixture here is synthetic
 // non-religious filler. No real hadith wording is reproduced. The helpers
 // under test are display/validation logic only; we assert structural
 // invariants, never the content of any verse.
-
-test('truncateHadith leaves a short string untouched', () => {
-  const short = 'a short synthetic line';
-  const result = truncateHadith(short);
-  assert.equal(result.truncated, false);
-  assert.equal(result.short, short);
-  assert.equal(result.full, short);
-  assert.equal(result.short, result.full);
-});
-
-test('truncateHadith does not truncate at exactly the 800 boundary', () => {
-  const exactly800 = 'x'.repeat(800);
-  const result = truncateHadith(exactly800);
-  assert.equal(exactly800.length, 800);
-  assert.equal(result.truncated, false);
-  assert.equal(result.short, exactly800);
-  assert.equal(result.full, exactly800);
-});
-
-test('truncateHadith truncates a long string on a word boundary with an ellipsis', () => {
-  // 'x ' repeated 600 times = 1200 chars, well over the 800 threshold, with
-  // spaces every other char so a word boundary always exists at/under 800.
-  const long = 'x '.repeat(600);
-  const result = truncateHadith(long);
-  assert.equal(result.truncated, true);
-  // full is the input, byte-for-byte unchanged
-  assert.equal(result.full, long);
-  // short ends with the ellipsis affordance
-  assert.ok(result.short.endsWith('…'), 'short should end with an ellipsis');
-  // the visible (pre-ellipsis) portion fits inside the threshold
-  const visible = result.short.slice(0, -1);
-  assert.ok(visible.length <= 800, 'visible portion should not exceed 800 chars');
-  // word-boundary cut: trailing trim means it does not end on a space before the ellipsis
-  assert.ok(!visible.endsWith(' '), 'cut should be trimmed at the word boundary');
-});
-
-test('truncateHadith does not split a word mid-token', () => {
-  // A single long run of non-space chars then spaced words. The cut must land
-  // on the last space at-or-before 800, never inside the leading token.
-  const head = 'token'.repeat(100); // 500 chars, no spaces
-  const tail = ' alpha beta gamma'.repeat(40); // spaced words past 800
-  const long = head + tail;
-  const result = truncateHadith(long);
-  assert.equal(result.truncated, true);
-  const visible = result.short.slice(0, -1);
-  // the character at the cut position in the original must be a space (the cut
-  // happened on a boundary), proving no mid-word split
-  assert.equal(long[visible.length], ' ');
-});
-
-test('truncateHadith returns the not-truncated shape for non-string input', () => {
-  for (const bad of [null, undefined, 123, {}, []]) {
-    const result = truncateHadith(bad);
-    assert.equal(result.truncated, false);
-    assert.equal(result.short, bad);
-    assert.equal(result.full, bad);
-  }
-});
 
 test('both collections name their English translator', () => {
   for (const collection of ['bukhari', 'muslim']) assert.match(englishTranslator(collection), /\w/);
@@ -101,6 +46,7 @@ test('isUsableHadith rejects other collections, bad numbers and unsafe text', ()
   assert.equal(isUsableHadith({ ...ok, number: '12.3' }), false);
   assert.equal(isUsableHadith({ ...ok, text: '   ' }), false);
   assert.equal(isUsableHadith({ ...ok, text: '<script>x</script>' }), false);
+  for (const text of [null, undefined, 123, {}, []]) assert.equal(isUsableHadith({ ...ok, text }), false);
   assert.equal(isUsableHadith('synthetic filler'), false);
   assert.equal(isUsableHadith(null), false);
 });
@@ -145,16 +91,62 @@ test('splitNarrator also splits "reported:" lines and keeps a leading quote in t
   assert.equal(body, '"synthetic body line"');
 });
 
+test('splitNarrator knows the opening words where the colon is spaced', () => {
+  for (const [narrator, body] of [
+    ['Narrated Some Narrator:', ' synthetic body line'],
+    ['Rapport\u00e9 par Quelqu\u2019un :', ' synthetic body line'],
+    ['Narrated Some Narrator:', '\nsynthetic body line']
+  ]) assert.deepEqual(splitNarrator(narrator + body), { narrator, body });
+});
+
 test('splitNarrator leaves text alone when there is nothing to split', () => {
   const cases = [
     'synthetic text with no colon at all',
-    'Narrated Some Narrator: already spaced',
+    'Some Narrator reported: spaced like any other colon',
     'a reference like 2:255 is not a narrator line',
     'he said "x:y" and left',
     'z'.repeat(300) + ':glued after a very long head'
   ];
   for (const text of cases) assert.deepEqual(splitNarrator(text), { narrator: '', body: text });
   assert.deepEqual(splitNarrator(null), { narrator: '', body: null });
+});
+
+// The parts a text is drawn in, with [ ] round what stays on one line.
+const drawn = (parts) => parts.map((part) => (part.glued ? `[${part.text}]` : part.text)).join('');
+const joined = (parts) => parts.map((part) => part.text).join('');
+
+test('splitLatin keeps the French signs and the hyphenated names on one line', () => {
+  for (const [text, expected] of [
+    ['il dit : \u00ab mots de texte \u00bb et fin', 'il [dit :] [\u00ab mots] de [texte \u00bb] et fin'],
+    ['est-ce vrai ? Oui !', '[est-ce] [vrai ?] [Oui !]'],
+    ['sahih (al-Name), next', 'sahih [(al-Name),] next'],
+    ['a plain line of filler', 'a plain line of filler']
+  ]) {
+    assert.equal(drawn(splitLatin(text)), expected);
+    assert.equal(joined(splitLatin(text)), text);
+  }
+});
+
+test('splitArabic keeps a quotation mark with the word it opens or closes', () => {
+  // Two letters stand for a word. The dataset has a space on both sides of a mark.
+  const text = '\u0628\u062a " \u062b\u062c \u062d\u062e \u062f\u0630 " \u0631\u0632';
+  assert.equal(drawn(splitArabic(text)), '\u0628\u062a [" \u062b\u062c] \u062d\u062e [\u062f\u0630 "] \u0631\u0632');
+  assert.equal(joined(splitArabic(text)), text);
+  assert.equal(drawn(splitArabic('\u0628 " \u062a " .')), '\u0628 [" \u062a][ " .]', 'a full stop comes along');
+});
+
+test('splitArabic keeps the word for "no" and a pause sign with the word beside them', () => {
+  const no = '\u0644\u0627';
+  const word = '\u0628\u062a';
+  assert.equal(drawn(splitArabic(`${word} ${no} ${word} ${word}`)), `${word} [${no} ${word}] ${word}`);
+  assert.equal(drawn(splitArabic(`${word} \u06d6 ${word}`)), `[${word} \u06d6] ${word}`);
+});
+
+test('the space after what stays on one line is a part of its own', () => {
+  for (const parts of [splitLatin('a b-c d e'), splitArabic('\u0628 \u06d6 \u062a \u062b')]) {
+    const after = parts[parts.findIndex((part) => part.glued) + 1];
+    assert.equal(after.text, ' ');
+  }
 });
 
 test('splitArabicRuns marks Arabic-script runs and keeps every character', () => {
