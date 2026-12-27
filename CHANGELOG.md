@@ -8,6 +8,12 @@
 - Hadith are saved one by one, so closing the popup early keeps the ones already fetched.
 - The surah number above the player is readable. 112 looked like II2.
 - Offline, the two pickers say "No connection". The old message was cut off.
+- Dhikr. The Arabic of each dhikr is now copied from the hadith it names, and the English is the wording on sunnah.com, or marked as this project's own. In French the meanings and the virtues are in French, and the Qur'anic adhkar use Muhammad Hamidullah's translation.
+- Dhikr. Four were cut short and are complete now: the salawat, the qunut of the witr, 27:19, and 71:28 up to the believing men and women. The source line gives al-Albani's grading for every hadith from outside al-Bukhari and Muslim, and six adhkar say when they are said, like between the two prostrations.
+- Dhikr. Allahu akbar now comes from Sahih Muslim 2137a. Its old source, Tirmidhi 3519, is graded da'if by al-Albani.
+- When no hadith loads, the popup shows the whole shahada, from Sahih al-Bukhari 831. It used to stop after the first half.
+- The hadith names its translator, and says so where the French edition doesn't name one.
+- In French and Arabic, the labels of the two clear buttons say that they clear your choice.
 
 ## 2.2.1
 
