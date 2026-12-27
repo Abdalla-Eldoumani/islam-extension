@@ -84,11 +84,14 @@ export function splitArabicRuns(text) {
   return parts;
 }
 
-// Structural guard on third-party text before it reaches the DOM.
+// Structural guard on third-party text before it reaches the DOM. 32 Arabic
+// entries have a replacement character where a letter was lost, so they are
+// never shown.
 export function isSafeHadithText(text) {
   return typeof text === 'string'
     && text.trim().length > 0
     && text.length <= HADITH_MAX_LENGTH
+    && !/[\uFFFC\uFFFD]/.test(text)
     && !/<script|<iframe|<object|<embed/i.test(text);
 }
 
