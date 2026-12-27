@@ -67,7 +67,7 @@ There is no `'unsafe-inline'`, no `'unsafe-eval'` and no `data:` source. Scripts
 
 ## Packaged resources
 
-The fonts (Amiri, Cormorant Garamond and Plus Jakarta Sans, about 315 KB of WOFF2) ship in `assets/fonts/` with their SIL Open Font License texts, so no font service is contacted. Nothing else is loaded from the network at startup, so subresource integrity does not apply. The hadith responses are dynamic; the commit pin and the checks above stand in for it.
+The fonts (Amiri, Amiri Quran and a cut of Gentium Book Plus, about 200 KB of WOFF2) ship in `assets/fonts/` with their SIL Open Font License texts, so no font service is contacted. Nothing else is loaded from the network at startup, so subresource integrity does not apply. The hadith responses are dynamic; the commit pin and the checks above stand in for it.
 
 ## Development dependencies
 
