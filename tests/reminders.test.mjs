@@ -123,7 +123,8 @@ test('a notification has the lines of the page in their order, and the source at
         lang === 'ar' ? null : meaningFor(dhikr, lang).text,
         dhikr.virtue ? (line.quoted ? quote(line.text, line.lang) : line.text) : null
       ].filter(Boolean);
-      assert.equal(message, expected.join('\n'));
+      // The mark in front keeps English and French lines from left to right.
+      assert.equal(message, (lang === 'ar' ? '' : '\u200e') + expected.join('\n'));
       assert.ok(contextMessage.startsWith(sourceLabel(dhikr.source, lang)));
       assert.ok(contextMessage.endsWith(gradeLabel(dhikr.source, lang)));
       assert.equal(title, I18N[lang].reminderTitle);
