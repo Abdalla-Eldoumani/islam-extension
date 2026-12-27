@@ -134,6 +134,8 @@ Entries with the same name and style are merged; the merged ids stay in `altIds`
 - Bukhari: the dataset's number is sunnah.com's number.
 - Muslim: sunnah.com numbers by the dataset's `arabicnumber`. `408` stays `408`, `2708.01` becomes `2708a`; other decimals and entries without an `arabicnumber` are skipped.
 
+`shared/hadith.js` also names who translated the English editions, and the popup shows it next to the source.
+
 Up to eight entries are tried per hadith. The popup shows the next cached hadith and refills the cache in the background, saving each one as it arrives, because closing the popup stops the refill.
 
 ## Sync mechanism
