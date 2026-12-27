@@ -212,7 +212,9 @@ body:not([data-ready]) > * {
   margin-block: 6px 14px;
   /* Room for the pause sign over the first line of a verse. */
   padding-block-start: 10px;
-  padding-inline: var(--spine) var(--thumb);
+  /* The scrollbar lies in the margin. page.js measures how wide it is. */
+  padding-inline: var(--spine) calc(var(--thumb) - var(--bar, 0px));
+  scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--hairline) transparent;
 }
