@@ -11,7 +11,7 @@ It stores your preferences and some caches in the browser's local extension stor
 | Permission | Why |
 | --- | --- |
 | `offscreen` | Holds the audio element in an offscreen document so recitation continues after the popup closes. |
-| `storage` | Saves the language, selected surah and reciter, autoplay, playback position, sleep timer, reminder settings, and the reciter and hadith caches. |
+| `storage` | Saves the language, the last page, selected surah and reciter, autoplay, playback position, sleep timer, reminder settings, and the reciter and hadith caches. |
 | `alarms` | Runs the reminder schedule, the one-minute reminder dismissal, and the sleep timer. |
 | `notifications` | Shows a reminder as a system notification when that style is chosen. |
 
@@ -46,19 +46,20 @@ Everything is in `storage.local`: nothing syncs between devices, and nothing is 
 | Key | Contents | Cleared |
 | --- | --- | --- |
 | `uiLanguage` | The language you picked. | On uninstall. |
+| `lastPage` | Whether the last page had a hadith or a dhikr on it, and how far you are in the adhkar. | On uninstall. |
 | `userSelections` | Selected surah and reciter, autoplay on or off. | On uninstall. |
 | `audioState` | The last surah played, its reciter, file address and position, for Resume. | Replaced as you play; on uninstall. |
 | `sleepTimer` | The sleep timer choice. | Reset when playback is paused; on uninstall. |
 | `dhikrSettings` | Reminders on or off, the interval and the style. | On uninstall. |
 | `shownReminder` | Which reminder is on screen, so it can be closed. | When the reminder closes. |
 | `reciterCatalog` | The merged reciter list. | Refreshed after six hours. |
-| `hadithCacheEn`, `hadithCacheFr`, `hadithCacheAr` | Up to 30 hadith per language with their collection and number. | One is used each time the popup opens, and the cache is refilled. |
+| `hadithCacheEn`, `hadithCacheFr`, `hadithCacheAr` | Up to 30 hadith per language with their collection and number. | One is used each time the popup shows a hadith, and the cache is refilled. |
 
 Removing the extension from `chrome://extensions` or `about:addons` deletes all of it.
 
 ## What the services receive
 
-Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses. GitHub gets it for every hadith, and jsDelivr only when GitHub doesn't answer.
+Each request carries what every web request carries: your IP address and your browser's User-Agent. The address says what is wanted, for example `/api/v4/chapter_recitations/7/114` for a recitation file or `/editions/eng-bukhari/6405.min.json` for a hadith. A hadith address therefore shows which language the popup uses, and so do the lists of surahs and reciters. GitHub gets it for every hadith, and jsDelivr only when GitHub doesn't answer.
 
 The services receive nothing from storage and no identifier created by the extension. The extension does not sign in to any service.
 
