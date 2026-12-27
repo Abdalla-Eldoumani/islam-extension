@@ -4,7 +4,7 @@
 import { browser } from '../browser.js';
 import { dhikrCollection } from '../dhikr.js';
 import { LANG_STORAGE_KEY, resolveLang, translate } from '../i18n.js';
-import { fillDhikr } from './dhikr-view.js';
+import { dhikrPage, drawPage, fitPage, fontsReady, settle } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -14,19 +14,19 @@ async function show() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = translate(lang, 'reminderTitle');
-  $('reminder-title').textContent = translate(lang, 'reminderTitle');
-  $('close-label').textContent = translate(lang, 'close');
+  $('page-title').textContent = document.title;
+  $('close-button').textContent = translate(lang, 'close');
 
   const index = Number(new URLSearchParams(location.search).get('dhikr'));
   const dhikr = Number.isInteger(index) ? dhikrCollection[index] : undefined;
-  if (!dhikr) return;
-  fillDhikr({
-    arabic: $('dhikr-arabic'),
-    translit: $('dhikr-translit'),
-    meaning: $('dhikr-meaning'),
-    virtue: $('dhikr-virtue'),
-    source: $('dhikr-source')
-  }, dhikr, lang);
+  if (dhikr) {
+    const leaf = { leaf: $('leaf'), text: $('text'), notes: $('notes') };
+    await fontsReady();
+    drawPage(leaf, dhikrPage(dhikr, lang), lang);
+    window.addEventListener('resize', () => fitPage(leaf));
+    leaf.text.addEventListener('scrollend', () => settle(leaf));
+  }
+  document.body.dataset.ready = '';
 }
 
 $('close-button').addEventListener('click', () => window.close());
