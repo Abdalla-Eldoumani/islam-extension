@@ -5,7 +5,7 @@
 import { browser } from '../browser.js';
 import { createCombobox } from '../combobox.js';
 import { SHAHADA, dhikrCollection } from '../dhikr.js';
-import { getHadith, splitArabicRuns, splitNarrator, truncateHadith } from '../hadith.js';
+import { englishTranslator, getHadith, splitArabicRuns, splitNarrator, truncateHadith } from '../hadith.js';
 import { LANG_STORAGE_KEY, getCurrentLang, resolveLang, setCurrentLang, t } from '../i18n.js';
 import { getSuraAudioUrl, hasSurah } from '../audio-urls.js';
 import { findReciter, loadReciters } from '../reciter-catalogue.js';
@@ -388,8 +388,7 @@ function renderHadith() {
   if (view.hadith === null) {
     textEl.textContent = SHAHADA[lang] || SHAHADA.en;
     textEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    sourceEl.textContent = t('shahada');
-    sourceEl.hidden = false;
+    fillSource(sourceEl, SHAHADA.source, lang, t('shahada'));
     expand.hidden = true;
     setStatus('hadith-status', t('hadithUnavailable'));
     return;
@@ -403,7 +402,12 @@ function renderHadith() {
   expand.hidden = !truncated;
   expand.textContent = view.hadithExpanded ? t('showLessHadith') : t('seeFullHadith');
   expand.setAttribute('aria-expanded', String(view.hadithExpanded));
-  fillSource(sourceEl, { collection: view.hadith.collection, number: view.hadith.number }, lang);
+  const { collection, number } = view.hadith;
+  const credit = {
+    en: t('translationName', { name: englishTranslator(collection) }),
+    fr: t('frenchFrom')
+  }[lang];
+  fillSource(sourceEl, { collection, number }, lang, credit);
   setStatus('hadith-status', '');
 }
 
