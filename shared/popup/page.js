@@ -35,6 +35,10 @@ export function dhikrPage(dhikr, lang) {
   return { lines, notes };
 }
 
+// "Narrated so-and-so:" is set apart from the text. A longer opening already
+// tells the story, so it's a paragraph like the rest.
+const NARRATOR_LENGTH = 120;
+
 export function hadithPage({ text, collection, number }, lang) {
   const { narrator, body } = splitNarrator(text);
   const credit = {
@@ -42,7 +46,7 @@ export function hadithPage({ text, collection, number }, lang) {
     fr: translate('fr', 'frenchFrom')
   }[lang];
   const lines = [{ kind: 'hadith', text: body, lang, note: 1 }];
-  if (narrator) lines.unshift({ kind: 'narrator', text: narrator, lang });
+  if (narrator) lines.unshift({ kind: narrator.length > NARRATOR_LENGTH ? 'hadith' : 'narrator', text: narrator, lang });
   return { lines, notes: [{ source: { collection, number }, credit }] };
 }
 
