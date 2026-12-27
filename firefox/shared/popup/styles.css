@@ -140,7 +140,7 @@ body:not([data-ready]) > * {
    has to be left alone or it never grows. */
 @media (min-width: 300px) and (min-height: 200px) {
   .book {
-    height: 100vh;
+    height: 100dvh;
   }
 }
 
