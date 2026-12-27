@@ -1,25 +1,32 @@
-// Popup: the Qur'an player, one hadith, and the adhkar with their reminder
-// settings. Audio and reminders run in the background context; this page
-// renders state and sends commands.
+// The popup: one page of the book, a hadith or a dhikr, with the player as a
+// line at its foot. Audio and reminders run in the background context; this
+// page renders state and sends commands.
 
 import { browser } from '../browser.js';
 import { createCombobox } from '../combobox.js';
-import { SHAHADA, dhikrCollection } from '../dhikr.js';
-import { englishTranslator, getHadith, splitArabicRuns, splitNarrator, truncateHadith } from '../hadith.js';
-import { LANG_STORAGE_KEY, getCurrentLang, resolveLang, setCurrentLang, t } from '../i18n.js';
+import { dhikrCollection } from '../dhikr.js';
+import { getHadith, stockHadith } from '../hadith.js';
+import { LANG_STORAGE_KEY, digits, getCurrentLang, plainDigits, resolveLang, setCurrentLang, t } from '../i18n.js';
 import { getSuraAudioUrl, hasSurah } from '../audio-urls.js';
-import { findReciter, loadReciters } from '../reciter-catalogue.js';
+import { findReciter, loadReciters, reciterName, reciterStyle } from '../reciter-catalogue.js';
 import { DEFAULT_REMINDERS, isValidInterval } from '../reminders.js';
-import { fillDhikr, fillSource } from './dhikr-view.js';
+import { dhikrPage, drawPage, fitPage, fontsReady, hadithPage, settle, shahadaPage, waitingPage } from './page.js';
+import { isSelection, mainAction, nextDhikr, nextHadith, pageOnOpening } from './turn.js';
 
 const MESSAGE_TIMEOUT_MS = 5000;
 // Starting a surah waits for the file's metadata, which the player allows 15 s.
 const PLAY_TIMEOUT_MS = 20000;
 const POLL_MS = 1000;
+// A stored hadith is there at once. Only a wait longer than this says so.
+const LOADING_AFTER_MS = 200;
 
 const $ = (id) => document.getElementById(id);
 
 const view = {
+  page: null,
+  // undefined while one is on its way, null when none could be loaded.
+  hadith: undefined,
+  open: null,
   suras: [],
   reciters: [],
   suraId: null,
@@ -29,9 +36,6 @@ const view = {
   catalogLoaded: false,
   busy: false,
   seeking: false,
-  hadith: undefined,
-  hadithExpanded: false,
-  dhikrIndex: 0,
   reminders: DEFAULT_REMINDERS
 };
 
@@ -64,10 +68,12 @@ function errorText(error) {
   return t('notificationError');
 }
 
-function setStatus(id, text, isError = false) {
-  const el = $(id);
+// Takes the place of the names in the player's line until something else happens.
+function setPlayerMessage(text, { spokenOnly = false } = {}) {
+  const el = $('player-message');
   el.textContent = text;
-  el.classList.toggle('status--error', isError);
+  el.classList.toggle('visually-hidden', spokenOnly || !text);
+  renderPlayback();
 }
 
 // ---- surahs and reciters ----------------------------------------------
@@ -100,8 +106,11 @@ function suraName(sura) {
   return getCurrentLang() === 'ar' ? sura.name_arabic : sura.name_simple;
 }
 
+// In Arabic a full stop after the number reads as another digit, since the zero
+// is a dot.
 function suraLabel(sura) {
-  return `${sura.id}. ${suraName(sura)}`;
+  const lang = getCurrentLang();
+  return `${digits(lang, sura.id)}${lang === 'ar' ? '' : '.'} ${suraName(sura)}`;
 }
 
 function findSura(id) {
@@ -109,10 +118,17 @@ function findSura(id) {
 }
 
 function reciterLabel(reciter) {
-  const details = [];
-  if (reciter.style) details.push(reciter.style);
-  if (reciter.surahs) details.push(t('reciterSurahCount', { count: reciter.surahs.length }));
-  return details.length ? `${reciter.reciter_name} (${details.join(', ')})` : reciter.reciter_name;
+  const lang = getCurrentLang();
+  const name = reciterName(reciter, lang);
+  const count = reciter.surahs && t('reciterSurahCount', { count: digits(lang, reciter.surahs.length) });
+  const details = [reciterStyle(reciter, lang), count].filter(Boolean);
+  return details.length ? `${name} (${details.join(lang === 'ar' ? '، ' : ', ')})` : name;
+}
+
+async function loadReciterList() {
+  const lang = getCurrentLang();
+  const reciters = await loadReciters({ arabic: lang === 'ar' }).catch(() => []);
+  return reciters.toSorted((a, b) => reciterName(a, lang).localeCompare(reciterName(b, lang), lang));
 }
 
 function currentReciter() {
@@ -125,7 +141,7 @@ function suraFromText(text) {
   const value = text.trim();
   const byLabel = view.suras.find((s) => suraLabel(s) === value);
   if (byLabel) return String(byLabel.id);
-  const n = Number(value);
+  const n = Number(plainDigits(value));
   return Number.isInteger(n) && n >= 1 && n <= 114 ? String(n) : null;
 }
 
@@ -139,26 +155,17 @@ function refreshClearButtons() {
   $('clear-reciter').dataset.visible = String(!!$('reciter-input').value);
 }
 
-// The chosen surah's name, shown large above the controls. It repeats what the
-// field already says, so it is hidden from assistive technology.
-function renderSurahHero() {
-  const sura = findSura(view.suraId);
-  $('surah-hero').hidden = !sura;
-  if (!sura) return;
-  const lang = getCurrentLang();
-  const caption = $('surah-hero-caption');
-  $('surah-hero-arabic').textContent = sura.name_arabic;
-  caption.hidden = lang === 'ar';
-  caption.lang = lang;
-  $('surah-hero-number').textContent = sura.id;
-  $('surah-hero-name').textContent = sura.name_simple;
+// The chosen surah's name, shown large. It repeats what the field already says,
+// so it is hidden from assistive technology.
+function renderSurahName() {
+  $('surah-name').textContent = findSura(view.suraId)?.name_arabic ?? '';
 }
 
 function showSelection() {
   if (view.suraId && suraBox) suraBox.setValue(view.suraId);
   if (view.reciterKey && reciterBox) reciterBox.setValue(view.reciterKey);
   refreshClearButtons();
-  renderSurahHero();
+  renderSurahName();
 }
 
 async function saveSelections() {
@@ -174,12 +181,11 @@ async function saveSelections() {
 
 function selectionChanged() {
   refreshClearButtons();
-  renderSurahHero();
+  renderSurahName();
   const reciter = currentReciter();
-  if (view.suraId && reciter && !hasSurah(reciter, view.suraId)) setStatus('quran-status', t('surahNotAvailable'));
-  else setStatus('quran-status', '');
+  const missing = view.suraId && reciter && !hasSurah(reciter, view.suraId);
+  setPlayerMessage(missing ? t('surahNotAvailable') : '');
   saveSelections().catch(() => {});
-  renderPlayback();
 }
 
 function setupComboboxes() {
@@ -190,6 +196,8 @@ function setupComboboxes() {
     getOptions: () => view.suras.map((s) => ({
       id: String(s.id),
       label: suraLabel(s),
+      number: digits(getCurrentLang(), s.id),
+      name: suraName(s),
       secondary: getCurrentLang() === 'ar' ? s.name_simple : s.name_arabic
     })),
     onSelect: (option) => { view.suraId = option.id; selectionChanged(); },
@@ -199,7 +207,8 @@ function setupComboboxes() {
     inputEl: $('reciter-input'),
     panelEl: $('reciter-panel'),
     name: 'reciter',
-    getOptions: () => view.reciters.map((r) => ({ id: r.id, label: reciterLabel(r) })),
+    // A reciter is found by his Latin name in the Arabic list too.
+    getOptions: () => view.reciters.map((r) => ({ id: r.id, label: reciterLabel(r), also: r.reciter_name })),
     onSelect: (option) => { view.reciterKey = option.id; selectionChanged(); },
     onClear: () => { view.reciterKey = null; selectionChanged(); }
   });
@@ -208,58 +217,79 @@ function setupComboboxes() {
 // ---- playback ---------------------------------------------------------
 
 function formatTime(seconds) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+  if (!Number.isFinite(seconds) || seconds < 0) return formatTime(0);
   const minutes = Math.floor(seconds / 60);
-  return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  return digits(getCurrentLang(), `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`);
 }
 
 function selectionMatchesAudio() {
-  const audio = view.audio;
-  return !!audio?.audioUrl && audio.suraId === view.suraId && audio.reciterKey === view.reciterKey;
+  return isSelection(view.audio, view);
 }
 
-function setPlayButton(action, icon, label) {
-  const button = $('play-button');
-  button.dataset.action = action;
-  $('play-button-icon').setAttribute('href', icon);
-  $('play-button-label').textContent = label;
+function setSwitch(id, on) {
+  $(`${id}-toggle`).setAttribute('aria-checked', String(on));
+  $(`${id}-state`).textContent = t(on ? 'on' : 'off');
+}
+
+const ACTIONS = {
+  play: { icon: '#icon-play', label: () => t('play') },
+  choose: { icon: '#icon-play', label: () => t('chooseSurah') },
+  pause: { icon: '#icon-pause', label: () => t('pause') },
+  resume: { icon: '#icon-play', label: () => `${t('resume')} (${formatTime(view.audio.currentTime)})` }
+};
+
+// The names in the closed line: what you will hear when you press play.
+function selectionText() {
+  const sura = findSura(view.suraId);
+  const reciter = currentReciter();
+  if (!sura || !reciter) return [view.catalogLoaded ? t('chooseSurah') : ''];
+  const name = document.createElement('bdi');
+  name.textContent = reciterName(reciter, getCurrentLang());
+  return [suraName(sura), getCurrentLang() === 'ar' ? '، ' : ', ', name];
 }
 
 function renderPlayback() {
-  const audio = view.audio;
-  const matches = selectionMatchesAudio();
-  const playing = matches && audio.isPlaying;
-  const ended = matches && audio.duration > 0 && audio.currentTime >= audio.duration - 1;
-  const resumable = matches && !audio.isPlaying && audio.currentTime > 0 && !ended;
+  const { audio } = view;
+  const open = view.open === 'player';
   const reciter = currentReciter();
   const playable = !!view.suraId && !!reciter && hasSurah(reciter, view.suraId);
+  const action = mainAction({ open, playable, audio, suraId: view.suraId, reciterKey: view.reciterKey });
 
-  if (playing) setPlayButton('pause', '#icon-pause', t('pause'));
-  else if (resumable) setPlayButton('resume', '#icon-play', `${t('resume')} (${formatTime(audio.currentTime)})`);
-  else setPlayButton('play', '#icon-play', t('play'));
-  $('play-button').disabled = view.busy || !(playing || resumable || playable);
+  $('play-button').dataset.action = action;
+  $('play-button').disabled = view.busy || (action === 'play' && !playable);
+  $('play-button-icon').setAttribute('href', ACTIONS[action].icon);
+  $('play-button-label').textContent = view.busy ? t('loading') : ACTIONS[action].label();
+  $('play-button-label').classList.toggle('visually-hidden', !open);
 
-  const toggle = $('autoplay-toggle');
-  toggle.setAttribute('aria-pressed', String(view.autoplay));
+  const heard = !open && (action === 'pause' || action === 'resume');
+  const time = audio ? `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}` : '';
+  $('line-text').replaceChildren(...(open ? [t('close')] : heard ? [time] : selectionText()));
+  $('line-text').classList.toggle('line__time', heard);
+  $('line-surah').textContent = heard ? findSura(audio.suraId)?.name_arabic ?? '' : '';
+  const at = audio?.duration > 0 ? audio.currentTime / audio.duration : 0;
+  $('player-line').style.setProperty('--at', heard ? at : 0);
 
-  const showProgress = matches && audio.duration > 0;
+  setSwitch('autoplay', view.autoplay);
+
+  const showProgress = selectionMatchesAudio() && audio.duration > 0;
   $('progress').hidden = !showProgress;
   if (showProgress && !view.seeking) {
     const bar = $('progress-bar');
-    bar.value = String((audio.currentTime / audio.duration) * 100);
-    bar.setAttribute('aria-valuetext', `${formatTime(audio.currentTime)} / ${formatTime(audio.duration)}`);
+    bar.value = String(at * 100);
+    bar.setAttribute('aria-valuetext', time);
+    $('progress').style.setProperty('--at', at);
     $('current-time').textContent = formatTime(audio.currentTime);
     $('total-time').textContent = formatTime(audio.duration);
   }
 
-  const elsewhere = !!audio?.isPlaying && !matches;
+  const elsewhere = !!audio?.isPlaying && !selectionMatchesAudio();
   $('playing-banner').hidden = !elsewhere;
   if (elsewhere) {
     const sura = findSura(audio.suraId);
     const playingReciter = findReciter(view.reciters, audio.reciterKey);
     $('playing-banner-label').textContent = t('playingBannerLabel', {
       surah: sura ? suraLabel(sura) : audio.suraId,
-      reciter: playingReciter ? playingReciter.reciter_name : ''
+      reciter: playingReciter ? reciterName(playingReciter, getCurrentLang()) : ''
     });
   }
 }
@@ -292,7 +322,7 @@ async function refreshAudio({ adopt = false } = {}) {
     view.reciterKey = state.reciterKey;
     showSelection();
   }
-  if (!state?.isPlaying && $('quran-status').textContent === t('statusPlaying')) setStatus('quran-status', '');
+  if (!state?.isPlaying && $('player-message').textContent === t('statusPlaying')) setPlayerMessage('');
   renderPlayback();
   syncPolling();
 }
@@ -305,21 +335,24 @@ async function play() {
 }
 
 async function onPlayButton() {
-  const action = $('play-button').dataset.action;
+  const { action } = $('play-button').dataset;
+  if (action === 'choose') {
+    openSheet('player');
+    $('sura-input').focus();
+    return;
+  }
   view.busy = true;
-  renderPlayback();
+  setPlayerMessage('');
   try {
     if (action === 'pause') {
-      view.audio = (await send({ action: 'pauseAudio' })).state;
-      $('sleep-timer').value = '0';
-      setStatus('quran-status', '');
+      await pause();
     } else {
       if (action === 'resume') view.audio = (await send({ action: 'resumeAudio' }, PLAY_TIMEOUT_MS)).state;
       else await play();
-      setStatus('quran-status', t('statusPlaying'));
+      setPlayerMessage(t('statusPlaying'), { spokenOnly: true });
     }
   } catch (error) {
-    setStatus('quran-status', action === 'pause' ? errorText(error) : t('statusReciterUnavailable'), true);
+    setPlayerMessage(action === 'pause' ? errorText(error) : t('statusReciterUnavailable'));
   } finally {
     view.busy = false;
     renderPlayback();
@@ -327,12 +360,16 @@ async function onPlayButton() {
   }
 }
 
+async function pause() {
+  view.audio = (await send({ action: 'pauseAudio' })).state;
+  $('sleep-timer').value = '0';
+}
+
 async function stopPlayingElsewhere() {
   try {
-    view.audio = (await send({ action: 'pauseAudio' })).state;
-    $('sleep-timer').value = '0';
+    await pause();
   } catch (error) {
-    setStatus('quran-status', errorText(error), true);
+    setPlayerMessage(errorText(error));
   }
   renderPlayback();
   syncPolling();
@@ -349,106 +386,86 @@ async function seekTo(percent) {
   renderPlayback();
 }
 
-// ---- hadith -------------------------------------------------------------
+// ---- the page -------------------------------------------------------------
 
-// Sets fetched text, marking the Arabic runs inside non-Arabic text so each
-// carries its own language and direction.
-function setHadithText(el, text, lang) {
-  if (lang === 'ar') {
-    el.textContent = text;
-    return;
-  }
-  el.replaceChildren(...splitArabicRuns(text).map(({ text: chunk, arabic }) => {
-    if (!arabic) return document.createTextNode(chunk);
-    const run = document.createElement('span');
-    run.lang = 'ar';
-    run.dir = 'rtl';
-    run.textContent = chunk;
-    return run;
-  }));
-}
-
-function renderHadith() {
+function renderPage({ turn = false } = {}) {
   const lang = getCurrentLang();
-  const textEl = $('hadith-text');
-  const narratorEl = $('hadith-narrator');
-  const sourceEl = $('hadith-source');
-  const expand = $('hadith-expand');
-  textEl.lang = lang;
-  narratorEl.lang = lang;
-  narratorEl.hidden = true;
-  if (view.hadith === undefined) {
-    textEl.textContent = t('loading');
-    textEl.dir = 'auto';
-    sourceEl.hidden = true;
-    expand.hidden = true;
-    setStatus('hadith-status', '');
-    return;
-  }
-  if (view.hadith === null) {
-    textEl.textContent = SHAHADA[lang] || SHAHADA.en;
-    textEl.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    fillSource(sourceEl, SHAHADA.source, lang, t('shahada'));
-    expand.hidden = true;
-    setStatus('hadith-status', t('hadithUnavailable'));
-    return;
-  }
-  const { narrator, body } = splitNarrator(view.hadith.text);
-  setHadithText(narratorEl, narrator, lang);
-  narratorEl.hidden = !narrator;
-  const { truncated, short, full } = truncateHadith(body);
-  setHadithText(textEl, truncated && !view.hadithExpanded ? short : full, lang);
-  textEl.dir = 'auto';
-  expand.hidden = !truncated;
-  expand.textContent = view.hadithExpanded ? t('showLessHadith') : t('seeFullHadith');
-  expand.setAttribute('aria-expanded', String(view.hadithExpanded));
-  const { collection, number } = view.hadith;
-  const credit = {
-    en: t('translationName', { name: englishTranslator(collection) }),
-    fr: t('frenchFrom')
-  }[lang];
-  fillSource(sourceEl, { collection, number }, lang, credit);
-  setStatus('hadith-status', '');
+  let page = waitingPage(lang);
+  if (view.page.kind === 'dhikr') page = dhikrPage(dhikrCollection[view.page.dhikr], lang);
+  else if (view.hadith) page = hadithPage(view.hadith, lang);
+  else if (view.hadith === null) page = shahadaPage(lang);
+  drawPage(leafParts(), page, lang, { turn });
+  renderTitle();
 }
 
-async function loadHadith() {
-  const request = ++hadithRequest;
+function renderTitle() {
+  const page = view.page?.kind === 'hadith' ? 'hadith' : 'dhikr';
+  $('page-title').textContent = t({ player: 'quran', reminders: 'reminders' }[view.open] ?? page);
+}
+
+function leafParts() {
+  return { leaf: $('leaf'), text: $('text'), notes: $('notes') };
+}
+
+function turnTo(page) {
+  view.page = page;
+  browser.storage.local.set({ lastPage: page }).catch(() => {});
+}
+
+async function turnToHadith() {
+  turnTo(nextHadith(view.page));
   view.hadith = undefined;
-  view.hadithExpanded = false;
-  renderHadith();
+  const { page } = view;
+  const wait = setTimeout(renderPage, LOADING_AFTER_MS, { turn: true });
   const hadith = await getHadith(getCurrentLang()).catch(() => null);
-  if (request !== hadithRequest) return;
+  clearTimeout(wait);
+  // The page was turned again, or the language changed, before this one came.
+  if (page !== view.page) return;
   view.hadith = hadith;
-  renderHadith();
+  renderPage({ turn: true });
 }
 
-// ---- dhikr and reminders ------------------------------------------------
+// ---- the two sheets --------------------------------------------------------
 
-function renderDhikr() {
-  fillDhikr({
-    arabic: $('dhikr-arabic'),
-    translit: $('dhikr-translit'),
-    meaning: $('dhikr-meaning'),
-    virtue: $('dhikr-virtue'),
-    source: $('dhikr-source')
-  }, dhikrCollection[view.dhikrIndex], getCurrentLang());
+const SHEETS = { player: 'player-open', reminders: 'reminders-open' };
+
+// One sheet at a time lies over the page. The page behind it can't be reached.
+function openSheet(name) {
+  view.open = name;
+  for (const [id, opener] of Object.entries(SHEETS)) {
+    $(id).toggleAttribute('data-open', id === name);
+    $(opener).setAttribute('aria-expanded', String(id === name));
+  }
+  $('leaf').inert = !!name;
+  renderTitle();
+  $('reminders-open-label').textContent = t(name === 'reminders' ? 'close' : 'reminders');
+  renderPlayback();
 }
+
+function toggleSheet(name) {
+  openSheet(view.open === name ? null : name);
+}
+
+// ---- reminders ------------------------------------------------------------
 
 function renderReminders() {
   const settings = view.reminders;
-  $('reminders-toggle').setAttribute('aria-pressed', String(settings.notificationsEnabled));
-  $('reminder-settings').hidden = !settings.notificationsEnabled;
-  $('reminder-interval').value = String(settings.interval);
+  setSwitch('reminders', settings.notificationsEnabled);
+  $('reminder-interval').value = digits(getCurrentLang(), settings.interval);
   $('reminder-mode').value = settings.mode;
   document.querySelectorAll('.preset').forEach((button) => {
     button.setAttribute('aria-pressed', String(Number(button.dataset.seconds) === settings.interval));
   });
 }
 
+// A text field, because a number field takes no Arabic digits.
+function typedInterval() {
+  return Number(plainDigits($('reminder-interval').value));
+}
+
 function intervalIsValid() {
-  const input = $('reminder-interval');
-  const valid = isValidInterval(Number(input.value));
-  input.setAttribute('aria-invalid', String(!valid));
+  const valid = isValidInterval(typedInterval());
+  $('reminder-interval').setAttribute('aria-invalid', String(!valid));
   $('interval-error').hidden = valid;
   $('interval-error').textContent = valid ? '' : t('invalidInterval');
   return valid;
@@ -460,9 +477,9 @@ async function updateReminders(changes) {
   try {
     const { settings } = await send({ action: 'updateReminders', settings: { ...view.reminders, ...changes } });
     view.reminders = settings;
-    setStatus('reminder-status', '');
+    $('reminder-status').textContent = '';
   } catch (error) {
-    setStatus('reminder-status', errorText(error), true);
+    $('reminder-status').textContent = errorText(error);
   } finally {
     toggle.disabled = false;
     renderReminders();
@@ -485,18 +502,15 @@ function renderStaticText() {
   const text = {
     'app-title': 'appTitle',
     'language-label': 'languageLabel',
-    'quran-title': 'quran',
+    'next-hadith': 'nextHadith',
+    'next-dhikr': 'nextDhikr',
     'sura-label': 'surahLabel',
     'reciter-label': 'reciterLabel',
     'autoplay-label': 'autoplay',
     'progress-label': 'positionLabel',
     'sleep-timer-label': 'sleepTimerLabel',
-    'playing-banner-stop-label': 'stopPlaying',
-    'hadith-title': 'hadith',
-    'hadith-note': 'hadithNote',
-    'dhikr-title': 'dhikr',
-    'next-dhikr-label': 'nextDhikr',
-    'reminders-label': 'reminders',
+    'playing-banner-stop': 'stopPlaying',
+    'reminders-hint': 'remindersHint',
     'reminder-interval-label': 'reminderLabel',
     'presets-label': 'presetsLabel',
     'reminder-mode-label': 'reminderStyle'
@@ -505,7 +519,7 @@ function renderStaticText() {
   renderPlaceholders();
   $('clear-sura').setAttribute('aria-label', t('clearSurah'));
   $('clear-reciter').setAttribute('aria-label', t('clearReciter'));
-  const sleepKeys = { 0: 'sleepTimerOff', 15: 'sleepTimer15', 30: 'sleepTimer30', 45: 'sleepTimer45', 60: 'sleepTimer60' };
+  const sleepKeys = { 0: 'off', 15: 'sleepTimer15', 30: 'sleepTimer30', 45: 'sleepTimer45', 60: 'sleepTimer60' };
   for (const option of $('sleep-timer').options) option.textContent = t(sleepKeys[option.value]);
   for (const button of document.querySelectorAll('.preset')) button.textContent = t(`preset${button.dataset.seconds}`);
   $('reminder-mode').options[0].textContent = t('modeNotification');
@@ -517,12 +531,18 @@ async function changeLanguage(lang) {
   setCurrentLang(lang);
   await browser.storage.local.set({ [LANG_STORAGE_KEY]: lang });
   renderStaticText();
-  renderDhikr();
-  renderPlayback();
+  renderReminders();
+  openSheet(view.open);
   if (!$('interval-error').hidden) intervalIsValid();
-  loadHadith();
-  const suras = await fetchSuras(lang);
+  if (view.page.kind === 'hadith') {
+    turnToHadith();
+  } else {
+    renderPage();
+    stockHadith(lang).catch(() => {});
+  }
+  const [suras, reciters] = await Promise.all([fetchSuras(lang), loadReciterList()]);
   if (suras.length) view.suras = suras;
+  if (reciters.length) view.reciters = reciters;
   showSelection();
   suraBox.refresh();
   reciterBox.refresh();
@@ -553,7 +573,10 @@ function bindEvents() {
   });
 
   const bar = $('progress-bar');
-  bar.addEventListener('input', () => { view.seeking = true; });
+  bar.addEventListener('input', () => {
+    view.seeking = true;
+    $('progress').style.setProperty('--at', bar.value / 100);
+  });
   bar.addEventListener('change', () => {
     view.seeking = false;
     seekTo(Number(bar.value));
@@ -561,34 +584,41 @@ function bindEvents() {
 
   $('sleep-timer').addEventListener('change', (e) => {
     send({ action: 'setSleepTimer', minutes: Number(e.target.value) })
-      .catch((error) => setStatus('quran-status', errorText(error), true));
+      .catch((error) => setPlayerMessage(errorText(error)));
   });
 
-  $('hadith-expand').addEventListener('click', () => {
-    view.hadithExpanded = !view.hadithExpanded;
-    renderHadith();
-  });
-
+  $('next-hadith').addEventListener('click', turnToHadith);
   $('next-dhikr').addEventListener('click', () => {
-    view.dhikrIndex = (view.dhikrIndex + 1) % dhikrCollection.length;
-    renderDhikr();
+    turnTo(nextDhikr(view.page));
+    renderPage({ turn: true });
+  });
+  $('text').addEventListener('scrollend', () => settle(leafParts()));
+  // The browser cuts the popup short after the first drawing when it's zoomed.
+  window.addEventListener('resize', () => fitPage(leafParts()));
+
+  for (const [name, opener] of Object.entries(SHEETS)) $(opener).addEventListener('click', () => toggleSheet(name));
+  // A picker that is open takes Escape first and says so.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || !view.open) return;
+    e.preventDefault();
+    $(SHEETS[view.open]).focus();
+    openSheet(null);
   });
 
   $('reminders-toggle').addEventListener('click', () => {
     const enabling = !view.reminders.notificationsEnabled;
     if (enabling && !intervalIsValid()) {
-      $('reminder-settings').hidden = false;
       $('reminder-interval').focus();
       return;
     }
     updateReminders({ notificationsEnabled: enabling });
   });
-  $('reminder-interval').addEventListener('change', (e) => {
-    if (intervalIsValid()) updateReminders({ interval: Number(e.target.value) });
+  $('reminder-interval').addEventListener('change', () => {
+    if (intervalIsValid()) updateReminders({ interval: typedInterval() });
   });
   document.querySelectorAll('.preset').forEach((button) => {
     button.addEventListener('click', () => {
-      $('reminder-interval').value = button.dataset.seconds;
+      $('reminder-interval').value = digits(getCurrentLang(), button.dataset.seconds);
       intervalIsValid();
       updateReminders({ interval: Number(button.dataset.seconds) });
     });
@@ -597,8 +627,9 @@ function bindEvents() {
 }
 
 async function init() {
-  const stored = await browser.storage.local.get([LANG_STORAGE_KEY, 'userSelections', 'dhikrSettings', 'sleepTimer']);
-  setCurrentLang(resolveLang(stored[LANG_STORAGE_KEY], browser.i18n?.getUILanguage?.() || navigator.language));
+  const stored = await browser.storage.local.get([LANG_STORAGE_KEY, 'lastPage', 'userSelections', 'dhikrSettings', 'sleepTimer']);
+  const lang = resolveLang(stored[LANG_STORAGE_KEY], browser.i18n?.getUILanguage?.() || navigator.language);
+  setCurrentLang(lang);
   view.autoplay = stored.userSelections?.autoplayEnabled === true;
   view.reminders = { ...view.reminders, ...stored.dhikrSettings };
   const sleepMinutes = String(stored.sleepTimer?.minutes ?? 0);
@@ -607,14 +638,20 @@ async function init() {
   setupComboboxes();
   bindEvents();
   renderStaticText();
-  renderDhikr();
   renderReminders();
-  renderPlayback();
-  loadHadith();
+  openSheet(null);
+
+  // The adhkar are part of the package, so only a hadith's turn looks for one.
+  if (stored.lastPage?.kind === 'dhikr') view.hadith = await getHadith(lang, { storedOnly: true });
+  else stockHadith(lang).catch(() => {});
+  await fontsReady();
+  turnTo(pageOnOpening(stored.lastPage, !!view.hadith));
+  renderPage();
+  document.body.dataset.ready = '';
 
   const [suras, reciters] = await Promise.all([
     fetchSuras(getCurrentLang()),
-    loadReciters().catch(() => [])
+    loadReciterList()
   ]);
   view.suras = suras;
   view.reciters = reciters;
