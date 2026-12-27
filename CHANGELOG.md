@@ -6,7 +6,8 @@
 - Reminders come every 15 minutes unless you choose otherwise. The old default was every minute, and since a reminder stays for a minute there was always one on the screen. An interval you already saved is kept.
 - On Chrome, the small reminder window no longer takes the keyboard while you type.
 - Hadith are saved one by one, so closing the popup early keeps the ones already fetched.
-- Hadith come from GitHub first, and from jsDelivr when GitHub doesn't answer. It's the same dataset at the same commit. jsDelivr started to refuse about one file in six, because the dataset is over its size limit.
+- Hadith come from GitHub first, and from jsDelivr when GitHub doesn't answer. It's the same dataset at the same commit. The dataset is over jsDelivr's size limit, so jsDelivr refuses part of the files.
+- 32 of the Arabic hadith have a broken character in the dataset where a letter was lost. The popup skips them.
 - The surah number above the player is readable. 112 looked like II2.
 - Offline, the two pickers say "No connection". The old message was cut off.
 - Dhikr. The Arabic of each dhikr is now copied from the hadith it names, and the English is the wording on sunnah.com, or marked as this project's own. In French the meanings and the virtues are in French, and the Qur'anic adhkar use Muhammad Hamidullah's translation.
