@@ -20,6 +20,14 @@ function editionUrl(edition, entry) {
   return `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@${HADITH_PIN}/editions/${edition}/${entry}.min.json`;
 }
 
+// The dataset names who translated the two English editions. It names nobody
+// for the French ones, and the popup says that instead.
+const ENGLISH_TRANSLATORS = { bukhari: 'Muhsin Khan', muslim: 'Abdul Hamid Siddiqui' };
+
+export function englishTranslator(collection) {
+  return ENGLISH_TRANSLATORS[collection];
+}
+
 // Cuts long text at a word boundary for display; the full text stays available.
 export function truncateHadith(text) {
   if (typeof text !== 'string' || text.length <= HADITH_TRUNCATE_AT) {
