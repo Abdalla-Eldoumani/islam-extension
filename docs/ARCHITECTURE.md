@@ -1,6 +1,6 @@
 # Architecture
 
-The extension is a 360 px popup with three parts (Qur'an audio, a hadith, and the adhkar with their reminders) plus a background context that keeps audio and reminders running when the popup is closed. Plain JavaScript and CSS, no build step, no bundler. Both browser builds load the same popup and modules from `shared/`.
+The extension is a popup of 397 by 559 px, the size of a page in a pocket book, plus a background context that keeps audio and reminders running when the popup is closed. The page has a hadith or a dhikr on it, the player is a line at its foot, and the reminders open from its head. Plain JavaScript and CSS, no build step, no bundler. Both browser builds load the same popup and modules from `shared/`.
 
 ## Repository layout
 
@@ -8,10 +8,12 @@ The extension is a 360 px popup with three parts (Qur'an audio, a hadith, and th
 shared/                  source for everything both builds use
   popup/
     index.html           the popup
-    popup.js             popup logic: pickers, playback controls, hadith, adhkar
-    dhikr-view.js        renders one dhikr and its source line (popup and reminder window)
+    popup.js             popup logic: pages, pickers, playback controls, reminders
+    page.js              what stands on a page, and how it is drawn (popup and reminder window)
+    turn.js              which page comes next, and what the play button does
     reminder.html/.js    the small reminder window
-    styles.css           page styles and design tokens
+    styles.css           the page: fonts, colours, text, footnotes, controls
+    player.css           the player's line and the two sheets
     reminder.css         reminder window additions
   audio-player.js        drives an <audio> element: play, pause, resume, seek, state
   audio-urls.js          surah audio URL for a catalogue entry, media host allowlist
@@ -28,6 +30,9 @@ shared/                  source for everything both builds use
 scripts/
   sync.mjs               copies shared/ into chrome/shared/ and firefox/shared/
   check-sync.mjs         fails when either copy differs from shared/
+  update-editions.mjs    writes shared/editions.json from the CDN's directory
+  lint-chrome.mjs        web-ext lint for the Chrome build
+  cut-fonts.py           cuts the fonts out of the released ones
 
 chrome/                  Manifest V3 build
   background/background.js   service worker (ES module)
@@ -88,7 +93,9 @@ When a track ends with Autoplay on, the background resolves the next surah the s
 
 The background stores every reported state under `audioState`. When no audio element holds a track (Chrome closed the offscreen document, or the browser restarted), `getAudioState` returns that stored state with `isPlaying: false`, and `resumeAudio` starts the stored file again from its saved position.
 
-On open, the popup restores the saved surah and reciter. If audio is live in the background, the popup adopts its surah and reciter instead. The main button shows Pause while the selection is playing, Resume with the saved time when the selection is paused part way, and Play otherwise. When audio plays for a different selection, a banner names it and offers to stop it.
+On open, the popup restores the saved surah and reciter. If audio is live in the background, the popup adopts its surah and reciter instead.
+
+What the button in the player's line does is decided by `mainAction` in `shared/popup/turn.js`. While the player is closed, the line is about what you hear, so the button pauses whatever plays, and resumes it with the saved time beside it. While the player is open, the button follows the pickers, so another surah can be started while one plays, and a line names the one that plays and offers to stop it. With nothing chosen, the button opens the pickers.
 
 ## Reminders
 
@@ -107,12 +114,13 @@ Everything is in `storage.local`.
 | key | shape | written by |
 | --- | --- | --- |
 | `uiLanguage` | `'en' \| 'fr' \| 'ar'` | popup |
+| `lastPage` | `{ kind: 'hadith' \| 'dhikr', dhikr }`, where `dhikr` is the place in the adhkar | popup |
 | `userSelections` | `{ suraId, reciterKey, autoplayEnabled, timestamp }` | popup; autoplay updates `suraId` |
 | `audioState` | `{ audioUrl, suraId, reciterKey, currentTime, duration, isPlaying, timestamp }` | background |
 | `sleepTimer` | `{ minutes }`, 0 when off | background |
 | `dhikrSettings` | `{ notificationsEnabled, interval, mode }` | background |
 | `shownReminder` | `{ notificationId }` or `{ windowId }` | background |
-| `reciterCatalog` | `{ reciters, timestamp }`, reused for 6 hours, never stored empty | popup and background |
+| `reciterCatalog` | `{ reciters, arabic, timestamp }`, reused for 6 hours, never stored empty; `arabic` says that the Arabic names were asked for | popup and background |
 | `hadithCacheEn`, `hadithCacheFr`, `hadithCacheAr` | up to 30 `{ text, collection, number }` | popup |
 
 Installing or updating removes keys earlier versions used: `currentDhikr`, `reciterCache` and `reciterCoverage`, and the `reciter-coverage-probe` alarm.
@@ -127,6 +135,8 @@ Installing or updating removes keys earlier versions used: `currentDhikr`, `reci
 
 Entries with the same name and style are merged; the merged ids stay in `altIds` so an older saved selection still resolves.
 
+When the popup is in Arabic, it also reads the Arabic versions of the Quran.com and MP3Quran lists and joins the names by id. Al-Quran Cloud's one list has both. A reciter without an Arabic name keeps the Latin one.
+
 ## Hadith
 
 `shared/hadith.js` picks Sahih al-Bukhari or Sahih Muslim at random, then a random entry number, and fetches it from the fawazahmed0/hadith-api dataset at a pinned commit, in the edition for the popup's language (`eng-`, `fra-` or `ara-`). It asks GitHub first and jsDelivr second. The dataset is over jsDelivr's size limit, so jsDelivr answers 403 for part of the files. It keeps the hadith only when the text passes the safety check and its number maps to one sunnah.com page:
@@ -137,6 +147,29 @@ Entries with the same name and style are merged; the merged ids stay in `altIds`
 `shared/hadith.js` also names who translated the English editions, and the popup shows it next to the source.
 
 Up to eight entries are tried per hadith. The popup shows the next cached hadith and refills the cache in the background, saving each one as it arrives, because closing the popup stops the refill.
+
+## The page
+
+`shared/popup/page.js` describes a page first, as a list of lines and a list of footnotes, and then draws it. The popup and the reminder window use the same functions.
+
+- **Which page.** Opening the popup turns the page: a dhikr, then a hadith, by turns. The adhkar go in order and start again. When no hadith is cached, the popup opens on a dhikr, so it never opens on a wait.
+- **Size.** The text is set at the first of six sizes that fits the page, from `styles.css`. What is too long for the smallest scrolls, and comes to rest with whole lines at the top and the bottom. The rule above the footnotes runs the full width while there is more text below.
+- **Line breaks.** `splitArabic` and `splitLatin` in `shared/hadith.js` cut a text into parts that may not be broken: a quotation mark with its word, the Arabic word for "no" with the word it denies, a pause sign with the word before it, a French sign with the word it follows. The parts join to the same text, and only the drawing knows about them.
+- **Colours.** The text, the rules and the icons are black. Red is for the marks: the footnote numbers, how far a recitation has come, and what is switched on. In a dark scheme the same two are lighter, on dark paper.
+
+## Fonts
+
+| file | font | used for |
+| --- | --- | --- |
+| `amiri-quran-400.woff2` | Amiri Quran 1.002 | verses |
+| `amiri-400.woff2` | Amiri 1.002 | other Arabic |
+| `companion-serif-400.woff2`, `companion-serif-400-italic.woff2` | Gentium Book Plus 6.101 | English and French |
+
+`scripts/cut-fonts.py` makes these files from the released fonts and writes them into both builds.
+
+- Amiri and Gentium Book Plus are cut to the characters the popup and the hadith dataset use. `tests/fonts.test.mjs` fails when a text has a character that its font lacks. The browser would take it from another font, and in Arabic a bracket from another font can come out turned around.
+- The licence of Gentium keeps its name for the whole font, so the cut is called Companion Serif.
+- Amiri Quran is whole, with one change. It draws the sukoon U+0652 as a small circle, and in a mushaf that circle marks a letter that isn't read. In the file here U+0652 has the glyph of U+06E1, the sukoon of the mushaf. The stored verses are not changed.
 
 ## Sync mechanism
 
