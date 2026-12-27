@@ -1,115 +1,120 @@
-/* Combobox for the surah and reciter pickers. Uses the colour and type
-   tokens from popup/styles.css, so the dark scheme follows automatically. */
+/* The surah and reciter pickers. An open list is set like the index at the back
+   of a mushaf: number, name, and the Arabic name at the other edge. */
 
 .combobox {
   position: relative;
-  width: 100%;
+  margin-block-end: 10px;
+  border-block-end: 1px solid var(--hairline);
+}
+
+/* The rule under a field is its focus ring. */
+.combobox:has(.combobox__input:focus-visible) {
+  border-color: var(--ink);
+  box-shadow: 0 1px var(--ink);
 }
 
 .combobox__input {
-  padding-inline-end: 44px;
+  width: 100%;
+  height: 34px;
+  padding-inline-end: 34px;
+  font-size: 17px;
+  text-overflow: ellipsis;
+}
+
+.combobox__input:lang(ar) {
+  font-size: 20px;
+}
+
+.combobox__input::placeholder {
+  color: var(--hint);
+  opacity: 1;
+}
+
+.combobox__input:focus {
+  outline: none;
 }
 
 .combobox__clear {
   position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
+  inset-block-end: -5px;
+  inset-inline-end: -14px;
+  display: none;
+  place-items: center;
   width: 44px;
   height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink-tertiary);
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
 }
 
-.combobox__clear[data-visible="true"] {
-  display: inline-flex;
-}
-
-.combobox__clear:hover {
-  color: var(--ink-primary);
-}
-
-.combobox__clear:focus-visible {
-  color: var(--ink-primary);
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
+.combobox__clear[data-visible='true'] {
+  display: grid;
 }
 
 .combobox__panel {
   position: absolute;
   inset-inline: 0;
-  inset-block-start: calc(100% + 2px);
-  z-index: 20;
-  margin: 0;
-  padding: 4px 0;
-  list-style: none;
-  background: var(--surface-raised);
-  border: 1px solid var(--rule-hairline);
-  border-radius: 2px;
-  box-shadow: var(--panel-shadow);
-  max-height: 264px;
+  inset-block-start: calc(100% + 1px);
+  z-index: 2;
+  max-height: 361px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  color: var(--ink-primary);
-  font-family: var(--font-ui);
-  font-size: 15px;
-}
-
-.combobox__panel[hidden] {
-  display: none;
+  padding: 0;
+  list-style: none;
+  background: var(--paper);
+  border-block-end: 1px solid var(--ink);
+  /* Covers the last letters of the rows behind it, which lean out a little. */
+  box-shadow: 0 0 0 3px var(--paper);
+  scrollbar-width: thin;
+  scrollbar-color: var(--hairline) transparent;
 }
 
 .combobox__option {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 1px;
-  min-height: 44px;
-  padding: 6px 14px;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding-inline: 2px 10px;
   cursor: pointer;
 }
 
-.combobox__option + .combobox__option {
-  border-block-start: 1px solid var(--rule-soft);
-}
-
 .combobox__option:hover,
-.combobox__option[data-highlighted="true"] {
-  background: var(--wash);
+.combobox__option[data-highlighted='true'] {
+  background: color-mix(in srgb, var(--ink) 8%, var(--paper));
 }
 
-.combobox__option[aria-selected="true"] .combobox__option__label {
-  color: var(--accent-ink);
-  font-weight: 600;
+.combobox__option__number {
+  flex: none;
+  width: 1.9em;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Options keep dir="auto" so mixed names order themselves; in the Arabic
-   interface they still line up with the right-aligned field. */
-html[dir="rtl"] .combobox__option {
-  text-align: right;
+.combobox__option[aria-selected='true'] .combobox__option__label {
+  text-decoration: underline;
+  text-decoration-color: var(--red);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 
-.combobox__option[lang="ar"] {
-  font-family: var(--font-arabic);
-  font-size: 18px;
+.combobox__option__label {
+  flex: 1;
 }
 
-.combobox__option__secondary {
-  color: var(--ink-tertiary);
-  font-family: var(--font-ui);
-  font-size: 13px;
+.combobox__option__secondary:lang(ar) {
+  font: 21px/1.4 var(--naskh);
 }
 
-.combobox__panel::-webkit-scrollbar {
-  width: 6px;
+/* The second list starts lower on its sheet. */
+.combobox + .combobox .combobox__panel {
+  max-height: 281px;
 }
 
-.combobox__panel::-webkit-scrollbar-thumb {
-  background: var(--rule-soft);
-  border-radius: 3px;
+/* In the Arabic interface the Arabic name leads and the Latin one is smaller. */
+.combobox__option:lang(ar) {
+  font-size: 20px;
+}
+
+.combobox__option:lang(ar) > :lang(en) {
+  font: 15px/1.4 var(--serif);
 }
