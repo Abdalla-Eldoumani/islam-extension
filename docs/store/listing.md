@@ -35,7 +35,7 @@ If something doesn't work, open an issue there or email me.
 
 The popup has a new look. It's one page now, with a hadith or a dhikr on it, and the source as a footnote. The player is a line at the foot, and the reminders open from the top.
 
-You can turn to the next hadith yourself, and a long one is shown whole. In Arabic, numbers have Arabic digits and the reciters have their Arabic names. Chrome no longer asks for access to any website when you install it, and reminders come every 15 minutes unless you pick another interval.
+You can turn to the next hadith yourself, and a long one is shown whole. The verses are spelled as in the mushaf. In Arabic, numbers have Arabic digits and the reciters have their Arabic names. Chrome no longer asks for access to any website when you install it, and reminders come every 15 minutes unless you pick another interval.
 
 Fixed: some hadith didn't load, opening brackets in Arabic text were drawn turned around, and 32 Arabic hadith that lost a letter in the dataset are skipped.
 
