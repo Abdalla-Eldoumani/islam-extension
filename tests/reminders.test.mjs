@@ -22,7 +22,7 @@ globalThis.chrome = {
   },
   notifications: {
     async getPermissionLevel() { return 'granted'; },
-    async create(id) { state.notifications.add(id); return id; },
+    async create(id, options) { state.notifications.add(id); state.lastNotification = options; return id; },
     async clear(id) { return state.notifications.delete(id); }
   },
   windows: {
@@ -31,6 +31,9 @@ globalThis.chrome = {
   }
 };
 
+const { dhikrCollection, meaningFor, virtueFor } = await import('../shared/dhikr.js');
+const { I18N, quote } = await import('../shared/i18n.js');
+const { gradeLabel, sourceLabel } = await import('../shared/sources.js');
 const {
   isValidInterval,
   applyReminderSettings,
@@ -100,6 +103,43 @@ test('a notification replaces the previous one and turning reminders off clears 
   await applyReminderSettings({ notificationsEnabled: false, interval: 60, mode: 'notification' });
   assert.equal(state.notifications.size, 0);
   assert.equal(state.alarms.has('dhikr-reminder'), false);
+});
+
+test('a notification has the lines of the page in their order, and the source at its foot', async (t) => {
+  const show = async (index, uiLanguage) => {
+    t.mock.method(Math, 'random', () => (index + 0.5) / dhikrCollection.length);
+    state.storage.set('uiLanguage', uiLanguage);
+    await handleReminderAlarm({ name: 'dhikr-reminder' });
+    return state.lastNotification;
+  };
+  await applyReminderSettings({ notificationsEnabled: true, interval: 60, mode: 'notification' });
+  for (const [index, dhikr] of dhikrCollection.entries()) {
+    for (const lang of ['en', 'fr', 'ar']) {
+      const { title, message, contextMessage } = await show(index, lang);
+      const line = virtueFor(dhikr, lang);
+      const expected = [
+        dhikr.virtue ? null : line?.text,
+        dhikr.arabic,
+        lang === 'ar' ? null : meaningFor(dhikr, lang).text,
+        dhikr.virtue ? (line.quoted ? quote(line.text, line.lang) : line.text) : null
+      ].filter(Boolean);
+      assert.equal(message, expected.join('\n'));
+      assert.ok(contextMessage.startsWith(sourceLabel(dhikr.source, lang)));
+      assert.ok(contextMessage.endsWith(gradeLabel(dhikr.source, lang)));
+      assert.equal(title, I18N[lang].reminderTitle);
+    }
+  }
+});
+
+test('Firefox shows no small line in a notification, so there the source ends the message', async () => {
+  chrome.runtime.getBrowserInfo = () => {};
+  const firefox = await import('../shared/reminders.js?firefox');
+  delete chrome.runtime.getBrowserInfo;
+  await firefox.applyReminderSettings({ notificationsEnabled: true, interval: 60, mode: 'notification' });
+  await firefox.handleReminderAlarm({ name: 'dhikr-reminder' });
+  assert.equal('contextMessage' in state.lastNotification, false);
+  const source = state.lastNotification.message.split('\n').at(-1);
+  assert.ok(dhikrCollection.some((d) => source.startsWith(sourceLabel(d.source, 'en'))), source);
 });
 
 test('restoreReminders brings back a missing schedule and shows nothing', async () => {
