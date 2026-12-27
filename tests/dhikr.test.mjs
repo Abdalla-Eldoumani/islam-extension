@@ -41,6 +41,14 @@ test('every source renders a label and a quran.com or sunnah.com link', () => {
   }
 });
 
+test('the Arabic label has Arabic digits and the number of the book, and the link stays as it is', () => {
+  const source = { collection: 'muslim', number: '2137a' };
+  assert.equal(sourceLabel(source, 'en'), 'Sahih Muslim 2137a');
+  assert.match(sourceLabel(source, 'ar'), /^[^\da-z]+ \u0662\u0661\u0663\u0667$/);
+  assert.equal(sourceUrl(source), 'https://sunnah.com/muslim:2137a');
+  assert.match(sourceLabel({ quran: '9:129' }, 'ar'), /\u0669:\u0661\u0662\u0669$/);
+});
+
 test('a hadith from outside the two Sahihs carries its grading, in every language', () => {
   dhikrCollection.flatMap((d) => [d.source, d.virtue?.source ?? []].flat()).forEach((s) => {
     const sahihayn = ['bukhari', 'muslim'].includes(s.collection) || s.quran;
