@@ -16,8 +16,23 @@ const MAX_ATTEMPTS = 8;
 const HADITH_TRUNCATE_AT = 800;
 const HADITH_MAX_LENGTH = 4096;
 
-function editionUrl(edition, entry) {
-  return `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@${HADITH_PIN}/editions/${edition}/${entry}.min.json`;
+// The same files at the same commit. jsDelivr answers 403 for part of them,
+// because the dataset is over its size limit, so GitHub is asked first.
+const EDITION_HOSTS = [
+  `https://raw.githubusercontent.com/fawazahmed0/hadith-api/${HADITH_PIN}/editions`,
+  `https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@${HADITH_PIN}/editions`
+];
+
+async function fetchEntry(edition, entryNumber) {
+  for (const host of EDITION_HOSTS) {
+    try {
+      const res = await fetch(`${host}/${edition}/${entryNumber}.min.json`, { cache: 'force-cache' });
+      if (res.ok) return (await res.json()).hadiths?.[0] ?? null;
+    } catch (_) {
+      // Unreachable or not JSON: the next host has the same file.
+    }
+  }
+  return null;
 }
 
 // The dataset names who translated the two English editions. It names nobody
@@ -105,15 +120,9 @@ export async function fetchRandomHadith(lang) {
   for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
     const collection = COLLECTIONS[Math.floor(Math.random() * COLLECTIONS.length)];
     const entryNumber = 1 + Math.floor(Math.random() * LAST_ENTRY);
-    try {
-      const res = await fetch(editionUrl(`${prefix}-${collection}`, entryNumber), { cache: 'force-cache' });
-      if (!res.ok) continue;
-      const entry = (await res.json()).hadiths?.[0];
-      const hadith = { text: entry?.text, collection, number: sunnahNumber(collection, entry) };
-      if (isUsableHadith(hadith)) return hadith;
-    } catch (_) {
-      // Network or parse failure: try another entry.
-    }
+    const entry = await fetchEntry(`${prefix}-${collection}`, entryNumber);
+    const hadith = { text: entry?.text, collection, number: sunnahNumber(collection, entry) };
+    if (isUsableHadith(hadith)) return hadith;
   }
   return null;
 }
