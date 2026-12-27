@@ -4,7 +4,7 @@
 
 import { browser } from './browser.js';
 import { dhikrCollection, meaningFor, randomDhikrIndex, virtueFor } from './dhikr.js';
-import { LANG_STORAGE_KEY, resolveLang, translate } from './i18n.js';
+import { LANG_STORAGE_KEY, quote, resolveLang, translate } from './i18n.js';
 import { gradeLabel, sourceLabel } from './sources.js';
 
 export const MIN_INTERVAL_SECONDS = 30;
@@ -91,24 +91,23 @@ async function uiLanguage() {
   return resolveLang(saved, browser.i18n?.getUILanguage?.());
 }
 
+// The page of the popup in the same order: when it's said, the dhikr, what it
+// means, its virtue, and the source as the small line at the foot.
 function notificationOptions(dhikr, lang) {
-  const lines = [dhikr.arabic];
-  if (lang !== 'ar') lines.push(meaningFor(dhikr, lang).text);
-  const virtue = virtueFor(dhikr, lang);
-  if (virtue) lines.push(virtue.text);
-  const source = [sourceLabel(dhikr.source, lang), gradeLabel(dhikr.source, lang)].filter(Boolean);
-  lines.push(source.join(lang === 'ar' ? '، ' : ', '));
+  const line = virtueFor(dhikr, lang);
+  const words = [dhikr.arabic];
+  if (lang !== 'ar') words.push(meaningFor(dhikr, lang).text);
+  if (dhikr.virtue) words.push(line.quoted ? quote(line.text, line.lang) : line.text);
+  else if (line) words.unshift(line.text);
+  const comma = lang === 'ar' ? '، ' : ', ';
+  const source = [sourceLabel(dhikr.source, lang), gradeLabel(dhikr.source, lang)].filter(Boolean).join(comma);
   const options = {
     type: 'basic',
     iconUrl: browser.runtime.getURL('assets/icon128.png'),
-    title: translate(lang, 'reminderTitle'),
-    message: lines.join('\n')
+    title: translate(lang, 'reminderTitle')
   };
-  if (!isFirefox) {
-    options.requireInteraction = true;
-    options.priority = 2;
-  }
-  return options;
+  if (isFirefox) return { ...options, message: [...words, source].join('\n') };
+  return { ...options, message: words.join('\n'), contextMessage: source, requireInteraction: true, priority: 2 };
 }
 
 async function showReminder() {
@@ -126,8 +125,9 @@ async function showReminder() {
       type: 'popup',
       // Taking the focus would send whatever is being typed to the reminder.
       focused: false,
-      width: 440,
-      height: 520
+      // A page of 333 by 472 with the frame of a window around it.
+      width: 350,
+      height: 512
     });
     shown = { windowId: win.id };
   } else {
