@@ -17,6 +17,7 @@
 - Hadith are saved one by one, so closing the popup early keeps the ones already fetched.
 - Hadith come from GitHub first, and from jsDelivr when GitHub doesn't answer. It's the same dataset at the same commit. The dataset is over jsDelivr's size limit, so jsDelivr refuses part of the files.
 - 32 of the Arabic hadith have a broken character in the dataset where a letter was lost. The popup skips them.
+- In a notification, the English and French lines read from left to right. The Arabic above them used to turn them round, with the full stop on the left.
 - Brackets, quotation marks and full stops in Arabic text come from Amiri like the letters. The opening round bracket used to be drawn turned around.
 - The surah numbers are readable. 112 looked like II2.
 - Offline, the two pickers say "No connection". The old message was cut off.
