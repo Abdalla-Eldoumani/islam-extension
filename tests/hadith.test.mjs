@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { truncateHadith, isSafeHadithText, sunnahNumber, isUsableHadith, splitNarrator, splitArabicRuns } from '../shared/hadith.js';
+import { englishTranslator, truncateHadith, isSafeHadithText, sunnahNumber, isUsableHadith, splitNarrator, splitArabicRuns } from '../shared/hadith.js';
 
 // Religious-content test discipline: every fixture here is synthetic
 // non-religious filler. No real hadith wording is reproduced. The helpers
@@ -63,6 +63,10 @@ test('truncateHadith returns the not-truncated shape for non-string input', () =
     assert.equal(result.short, bad);
     assert.equal(result.full, bad);
   }
+});
+
+test('both collections name their English translator', () => {
+  for (const collection of ['bukhari', 'muslim']) assert.match(englishTranslator(collection), /\w/);
 });
 
 test('sunnahNumber keeps Bukhari numbering as the dataset gives it', () => {
