@@ -13,7 +13,6 @@ const EDITION_PREFIX = { en: 'eng', fr: 'fra', ar: 'ara' };
 const CACHE_KEYS = { en: 'hadithCacheEn', fr: 'hadithCacheFr', ar: 'hadithCacheAr' };
 const TARGET_CACHE_SIZE = 30;
 const MAX_ATTEMPTS = 8;
-const HADITH_TRUNCATE_AT = 800;
 const HADITH_MAX_LENGTH = 4096;
 
 // The same files at the same commit. jsDelivr answers 403 for part of them,
@@ -43,28 +42,86 @@ export function englishTranslator(collection) {
   return ENGLISH_TRANSLATORS[collection];
 }
 
-// Cuts long text at a word boundary for display; the full text stays available.
-export function truncateHadith(text) {
-  if (typeof text !== 'string' || text.length <= HADITH_TRUNCATE_AT) {
-    return { truncated: false, short: text, full: text };
-  }
-  let cut = text.lastIndexOf(' ', HADITH_TRUNCATE_AT);
-  if (cut <= 0) cut = HADITH_TRUNCATE_AT;
-  return { truncated: true, short: text.slice(0, cut).trimEnd() + '…', full: text };
-}
-
-// The English editions run the narrator line into the text with no space
-// ("Narrated X:The Prophet said"). This finds that first colon so the popup
-// can show the two parts on separate lines; the stored text is not changed.
-// A colon followed by a digit (a verse reference) or preceded by a quotation
-// mark is not a narrator line.
-const NARRATOR_LINE = /^([^:\n"]{1,200}:)(?=[^\s\d])/;
+// The narrator line stands on a line of its own. The English editions mostly run
+// it into the text with no space ("Narrated X:The Prophet said"), so a first
+// colon with a letter right after it ends that line. A colon before a digit (a
+// verse reference) or after a quotation mark doesn't. Where the colon is spaced
+// like any other, only the opening words tell. The stored text is not changed.
+const NARRATOR_LINE = /^([^:\n"]{1,200}:)(?=[^\s\d])|^((?:Narrated|Rapporté par) [^:\n"«“]{1,200}:)(?=\s)/;
 
 export function splitNarrator(text) {
-  const match = typeof text === 'string' ? NARRATOR_LINE.exec(text) : null;
-  return match
-    ? { narrator: match[1], body: text.slice(match[1].length) }
-    : { narrator: '', body: text };
+  const narrator = typeof text === 'string' ? NARRATOR_LINE.exec(text)?.[0] ?? '' : '';
+  return { narrator, body: narrator ? text.slice(narrator.length) : text };
+}
+
+// Cuts a text at the given pattern and marks each match as glued: it is drawn
+// without a line break in it. The parts join to the original text.
+function glue(text, pattern) {
+  const parts = [];
+  let last = 0;
+  for (const match of text.matchAll(pattern)) {
+    parts.push({ text: text.slice(last, match.index) }, { text: match[0], glued: true });
+    last = match.index + match[0].length;
+  }
+  parts.push({ text: text.slice(last) });
+  return freeSpaces(parts);
+}
+
+// The space after a glued part becomes a part of its own. In one part with the
+// words that follow, Chrome moves the glued part down when the line is full.
+function freeSpaces(parts) {
+  return parts.flatMap((part, i) => {
+    const space = parts[i - 1]?.glued && !part.glued && /^\s/.test(part.text);
+    return space ? [{ text: part.text[0] }, { ...part, text: part.text.slice(1) }] : part;
+  }).filter((part) => part.text);
+}
+
+// Words of Arabic that stay on one line: "no" with the word it denies, the whole
+// of "there is no god but Allah" and "He has no partner", and a word with the
+// pause sign after it. The letters are matched with any vowels on them.
+const letters = (word) => [...word].map((c) => `${c}\\p{M}*`).join('');
+const DENIAL = `(?<![\\p{L}\\p{M}])[\u0648\u0641]?\\p{M}*${letters('\u0644\u0627')}\\s+`
+  + `(?:${letters('\u0625\u0644\u0647')}\\s+${letters('\u0625\u0644\u0627')}\\s+)?[^\\s"]+`
+  + `(?:\\s+${letters('\u0644\u0647')}(?![\\p{L}\\p{M}])[^\\s"]*)?`;
+const PAUSE = '\\s+[\u06D6-\u06DC]';
+const ARABIC_UNIT = new RegExp(`(?:${DENIAL}|[^\\s"]+(?=${PAUSE}))(?:${PAUSE})?`, 'gu');
+
+// In the Arabic editions a quotation mark stands between two spaces, so it could
+// be left alone at the end of a line. Each mark stays with the word it opens or
+// closes, and they open and close by turns. spare is the second of the two
+// spaces that half of them have in front.
+export function splitArabic(text) {
+  const [first, ...rest] = text.split('"');
+  const parts = [{ text: first }];
+  rest.forEach((after, i) => {
+    const before = parts.at(-1);
+    let glued = '"';
+    if (i % 2 === 0) {
+      const spare = /(?<=\s)\u200f\s$/.exec(before.text)?.[0] ?? '';
+      before.text = before.text.slice(0, before.text.length - spare.length);
+      parts.push({ text: spare, spare: true });
+      const word = /^[\s\u200f]*\S*/.exec(after)[0];
+      glued += word;
+      after = after.slice(word.length);
+    } else {
+      const word = /\S*[\s\u200f]*$/.exec(before.text)[0];
+      const stop = /^[\s\u200f]*[.،]/.exec(after)?.[0] ?? '';
+      before.text = before.text.slice(0, before.text.length - word.length);
+      glued = word + glued + stop;
+      after = after.slice(stop.length);
+    }
+    parts.push({ text: glued, glued: true }, { text: after });
+  });
+  return freeSpaces(parts.flatMap((part) => (part.glued || part.spare ? part : glue(part.text, ARABIC_UNIT))));
+}
+
+// French puts a space before : ; ! ? » and after «. In the dataset it's mostly an
+// ordinary space, so the sign could be left alone on a line. A name such as
+// al-Albani isn't cut at its hyphen either.
+const LATIN_UNIT = /«\s*\S+(?:\s+[»:;!?]+\S*)?|\S+\s+[»:;!?]+\S*|\S+-\S{1,20}/g;
+
+export function splitLatin(text) {
+  return glue(text, LATIN_UNIT);
 }
 
 // English and French entries carry Arabic inline, such as the honorific after
@@ -145,15 +202,20 @@ async function refillCache(key, lang, needed) {
   }
 }
 
-// Serves the next cached hadith (or a live one when the cache is empty) and
-// tops the cache up in the background. Returns null when nothing loads.
-export async function getHadith(lang) {
+// Tops the store up in the background once a few hadith are gone from it.
+export async function stockHadith(lang) {
+  const key = CACHE_KEYS[lang] || CACHE_KEYS.en;
+  const { length } = await readCache(key);
+  if (length < TARGET_CACHE_SIZE - 5) await refillCache(key, lang, TARGET_CACHE_SIZE - length);
+}
+
+// Takes the next stored hadith, or fetches one when the store is empty. With
+// storedOnly it never waits for the network. Returns null when there is none.
+export async function getHadith(lang, { storedOnly = false } = {}) {
   const key = CACHE_KEYS[lang] || CACHE_KEYS.en;
   const cache = await readCache(key);
-  const hadith = cache.shift() || await fetchRandomHadith(lang);
+  const hadith = cache.shift() || (storedOnly ? null : await fetchRandomHadith(lang));
   await browser.storage.local.set({ [key]: cache });
-  if (cache.length < TARGET_CACHE_SIZE - 5) {
-    refillCache(key, lang, TARGET_CACHE_SIZE - cache.length).catch(() => {});
-  }
+  stockHadith(lang).catch(() => {});
   return hadith;
 }
