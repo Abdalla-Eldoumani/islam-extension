@@ -8,12 +8,20 @@ const COLLECTION_KEYS = {
   muslim: 'collectionMuslim',
   abudawud: 'collectionAbudawud',
   tirmidhi: 'collectionTirmidhi',
+  nasai: 'collectionNasai',
   ibnmajah: 'collectionIbnmajah'
 };
+
+const GRADE_KEYS = { sahih: 'gradeSahih', hasan: 'gradeHasan', 'hasan sahih': 'gradeHasanSahih' };
 
 export function sourceLabel(source, lang) {
   if (source.quran) return translate(lang, 'quranRef', { ref: source.quran });
   return `${translate(lang, COLLECTION_KEYS[source.collection])} ${source.number}`;
+}
+
+// Who graded the hadith and how. Empty for al-Bukhari, Muslim and the Qur'an.
+export function gradeLabel(source, lang) {
+  return source.grade ? translate(lang, GRADE_KEYS[source.grade]) : '';
 }
 
 export function sourceUrl(source) {
